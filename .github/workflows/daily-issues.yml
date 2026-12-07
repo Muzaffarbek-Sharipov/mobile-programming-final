@@ -25,9 +25,9 @@ jobs:
   open-issues:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v8
         env:
           PLAN_DATE: ${{ inputs.date }}
         with:
@@ -57,7 +57,20 @@ jobs:
 
             const existing = await github.paginate(github.rest.issues.listForRepo,
               { owner, repo, state: 'all', labels: 'daily-task', per_page: 100 });
-            const existingTitles = new Set(existing.map(i => i.title));
+            const existingByTitle = new Map(existing.map(i => [i.title, i]));
+
+            // Retry assigning open daily issues that have no assignee yet
+            // (members who accepted their repo invite after the issue was opened).
+            const loginByLabel = Object.fromEntries(Object.values(plan.members).map(m => [m.label, m.github]));
+            for (const i of existing) {
+              if (i.state !== 'open' || i.assignees.length) continue;
+              const login = i.labels.map(l => loginByLabel[l.name]).find(Boolean);
+              if (!login) continue;
+              try {
+                const { data } = await github.rest.issues.addAssignees({ owner, repo, issue_number: i.number, assignees: [login] });
+                if (data.assignees.length) core.info(`Assigned ${login} to #${i.number}`);
+              } catch (e) { /* still not a collaborator */ }
+            }
 
             const pretty = new Date(date + 'T00:00:00Z')
               .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -66,7 +79,7 @@ jobs:
             for (const t of tasks) {
               const m = plan.members[t.member];
               const title = `[Day ${t.day} · ${pretty}] ${m.name}: ${t.title}`;
-              if (existingTitles.has(title)) {
+              if (existingByTitle.has(title)) {
                 core.info(`Already exists: ${title}`);
                 continue;
               }
