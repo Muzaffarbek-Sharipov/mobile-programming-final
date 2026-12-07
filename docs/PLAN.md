@@ -10,17 +10,17 @@ Every morning at 08:00 (Tashkent) a GitHub Action opens one issue per member fro
 
 | Member | GitHub | Owns | Folders (only you edit these) |
 |---|---|---|---|
-| **Shamsiddin Tohirov** (tech lead) | `@Shamsiddin1206` | Core: models, repositories (mock + Firebase), providers, routing, Create/Edit Game form, CI, release | `lib/models/` `lib/data/` `lib/providers/` `lib/app.dart` `lib/main.dart` `lib/screens/game_form/` |
+| **Sobirjon Ismatov** (tech lead) | `@So1jonismatov` | Core: models, repositories (mock + Firebase), providers, routing, Create/Edit Game form, CI, release | `lib/models/` `lib/data/` `lib/providers/` `lib/app.dart` `lib/main.dart` `lib/screens/game_form/` |
 | **Muzaffarbek Sharipov** | `@Muzaffarbek-Sharipov` | Auth (1), Team (4), Profile, role-based navigation after login | `lib/screens/auth/` `lib/screens/team/` `lib/screens/profile/` |
-| **Sobirjon Ismatov** (designer) | `@So1jonismatov` | Theme, shared widgets, Home (2), Game Details + Confirm sheet (3), design passes, icon, screenshots | `lib/theme/` `lib/widgets/` `lib/screens/home/` `lib/screens/game_details/` |
+| **Shamsiddin Tohirov** (designer) | `@Shamsiddin1206` | Theme, shared widgets, Home (2), Game Details + Confirm sheet (3), design passes, icon, screenshots | `lib/theme/` `lib/widgets/` `lib/screens/home/` `lib/screens/game_details/` |
 | **Farrux Buriyev** (research / QA) | `@farrukhburiev` | Game Page live leaderboard (5), Past Questions (6), test plan, usability tests | `lib/screens/game_page/` `lib/screens/past_questions/` `docs/TEST_PLAN.md` `docs/USABILITY.md` |
 | **Aslbek Bekmurodov** (team lead) | `@abekmurodov-cpu` | Dashboard (7), Game Control (8), README, final report, slides, demo video | `lib/screens/dashboard/` `lib/screens/game_control/` `README.md` `docs/FINAL_REPORT.md` |
 
 Need a change in someone else's folder? Open an issue or ask them. Don't edit it yourself. This keeps merge conflicts close to zero.
 
 **Reviewer rotation** (who reviews whose PR):
-Shamsiddin → Muzaffarbek → Sobirjon → Farrux → Aslbek → Shamsiddin.
-Each person's PRs go to the next person in the arrow, and Aslbek's go to Shamsiddin. Shamsiddin can also review any PR that touches providers.
+Sobirjon → Muzaffarbek → Shamsiddin → Farrux → Aslbek → Sobirjon.
+Each person's PRs go to the next person in the arrow, and Aslbek's go to Sobirjon. Sobirjon can also review any PR that touches providers.
 
 ---
 
@@ -33,7 +33,7 @@ Each person's PRs go to the next person in the arrow, and Aslbek's go to Shamsid
 | Dec 21 – 27 | **W3 · Integration + testing** | App runs on Firebase; both flows end-to-end; edge cases; test passes; usability test; widget tests; CI |
 | Dec 28 – 31 | **Release v1.0** | Release APK, code freeze **Dec 29** (`v1.0.0-rc1`), bug fixes, `v1.0.0` + report + slides + demo on **Dec 31** |
 
-**Critical path:** in W1 everyone waits on Shamsiddin's skeleton (Day 1), models (Day 2) and provider API (Day 4). Until the API is merged, use hard-coded sample data in your screen, then swap it for the provider.
+**Critical path:** in W1 everyone waits on Sobirjon's skeleton (Day 1), models (Day 2) and provider API (Day 4). Until the API is merged, use hard-coded sample data in your screen, then swap it for the provider.
 
 ---
 
@@ -63,8 +63,8 @@ Named routes via `onGenerateRoute` in `lib/app.dart`. The `gameId` is passed as 
 | Route | Screen | Owner | Arguments |
 |---|---|---|---|
 | `/auth` | Auth (log in / sign up) | Muzaffarbek | none |
-| `/home` | Home (student) | Sobirjon | none |
-| `/game-details` | Game Details + Confirm sheet | Sobirjon | `String gameId` |
+| `/home` | Home (student) | Shamsiddin | none |
+| `/game-details` | Game Details + Confirm sheet | Shamsiddin | `String gameId` |
 | `/team` | Team | Muzaffarbek | `bool fromRegistration` (optional). Returns `Team?` via `pop` |
 | `/game` | Game Page (live / final leaderboard) | Farrux | `String gameId` |
 | `/past-questions` | Past Questions | Farrux | `String? gameId` (pre-filter) |
@@ -72,7 +72,7 @@ Named routes via `onGenerateRoute` in `lib/app.dart`. The `gameId` is passed as 
 | `/dashboard` | Dashboard (coordinator) | Aslbek | none |
 | `/game-control` | Game Control | Aslbek | `String gameId` |
 
-The Create / Edit Game form is not a route. It is a bottom sheet, `GameFormSheet` (Shamsiddin), opened from the Dashboard, and returns `true` via `pop` when saved.
+The Create / Edit Game form is not a route. It is a bottom sheet, `GameFormSheet` (Sobirjon), opened from the Dashboard, and returns `true` via `pop` when saved.
 
 ---
 
@@ -108,7 +108,7 @@ Firebase Auth uses email + password. The email is built from the student ID, `<s
 
 ## 6. Provider API contract
 
-Shamsiddin publishes these by **Dec 11 (Day 4)**. Screens call only these, never repositories directly. Names may gain parameters but must not be renamed without telling the team.
+Sobirjon publishes these by **Dec 11 (Day 4)**. Screens call only these, never repositories directly. Names may gain parameters but must not be renamed without telling the team.
 
 ```dart
 // Auth

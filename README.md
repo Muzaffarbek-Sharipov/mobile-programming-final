@@ -13,9 +13,9 @@ Final project for Mobile Programming (Flutter), Team 9 "Asalbek".
 | Member | Role |
 |---|---|
 | Aslbek Bekmurodov | Team lead: Dashboard, Game Control, docs |
-| Shamsiddin Tohirov | Tech lead: core, data, Firebase, release |
+| Sobirjon Ismatov | Tech lead: core, data, Firebase, release |
 | Muzaffarbek Sharipov | Auth, Team, Profile |
-| Sobirjon Ismatov | Design: theme, widgets, Home, Game Details |
+| Shamsiddin Tohirov | Design: theme, widgets, Home, Game Details |
 | Farrux Buriyev | Game Page, Past Questions, QA |
 
 ## Working on this repo
@@ -25,4 +25,4 @@ Daily tasks arrive as issues every morning at 08:00 (Tashkent), labelled `daily-
 
 ## Setup
 
-_Filled in by Shamsiddin on Day 6 (Firebase setup)._
+_Filled in by Sobirjon on Day 6 (Firebase setup)._
