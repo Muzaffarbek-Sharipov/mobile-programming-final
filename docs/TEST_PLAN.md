@@ -1,116 +1,161 @@
 # Zakovat Club: test plan
 
-Manual test cases for the two user flows (student and coordinator) and the edge cases around registration, scoring and game end.
-Owner: Farrux Buriyev. Runs: **Test pass #1** on the Firebase build (student flow Dec 21, coordinator flow Dec 22), then a re-test of every failure before the code freeze on Dec 29.
+Manual test cases for the two user flows from the midterm document (§6 Main user flow, §8 Flutter plan) and the edge cases around registration, scoring and game end.
+Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (student flow Dec 21, coordinator flow Dec 22), then a re-test of every failure before the code freeze on Dec 29.
 
 ## How to use this file
 
 - Run each case on a clean install unless the preconditions say otherwise.
 - Set **Status** to `Pass`, `Fail (#issue)` or `Blocked`. A failure gets a `bug` issue labelled with the screen owner (see [PLAN.md](PLAN.md) §1); put the issue number in the status.
-- Test data comes from the seed (2 coordinators, 20 students, 5 teams, 6 games: 2 upcoming, 1 live, 3 finished, 30 questions). Use two phones for the cases marked **2 devices**.
+- Test data comes from the seed (2 coordinators, 20 students, 5 teams, 6 games: 2 upcoming, 1 live, 3 finished, 30 questions). Cases marked **2 devices** need two phones on the Firebase build.
 
 **Status legend:** `Not run` · `Pass` · `Fail (#n)` · `Blocked`
 
 ### Test accounts
 
-| Alias | Role | Team | Notes |
+| Alias | Role | Team | Used for |
 |---|---|---|---|
-| S1 | student | captain of Team A | |
-| S2 | student | member of Team A (not captain) | |
-| S3 | student | no team | |
-| S4 | student | no team, receives an invite | |
-| C1 | coordinator | none | |
+| S1 | student | captain of Team A | registering, live game |
+| S2 | student | member of Team A (not captain) | not-captain cases |
+| S3 | student | no team | sign-up, create team, no-team cases |
+| S4 | student | no team | receives invites |
+| C1 | coordinator | none | coordinator flow |
 
 ---
 
 ## 1. Student flow
 
-The six steps: **sign up / log in → browse games → open game details → set up team → register → follow the game and practise past questions.**
+| Step | Screen | What the user does → result |
+|---|---|---|
+| 1 Sign up | Login / Sign up → Profile | Enters name, faculty, student ID and Telegram or phone once, lands on Home |
+| 2 Create the team (one time) | Team | Creates the team, adds teammates by student ID; they accept the in-app invite; creator is captain |
+| 3 Find a game | Home → Game Details | Scrolls upcoming games, opens one to see time, place, rules and registered teams |
+| 4 Register in one tap | Game Details → Confirm sheet | Taps Register, checks team and members, confirms; Home shows green "Registered" |
+| 5 Follow the live game | Game Page | Leaderboard with rank, team and per-round scores, own team highlighted, updates when scores change |
+| 6 Practise | Game Page (final) → Past Questions | Views final ranking, filters Past Questions by game or date, taps to reveal answers |
 
-### 1.1 Sign up and log in (Auth)
-
-| ID | Steps | Expected result | Status |
-|---|---|---|---|
-| ST-01 | Open the app for the first time. | Auth screen opens in **Log in** mode; the SegmentedButton shows Log in / Sign up. | Not run |
-| ST-02 | Tap **Sign up**. Fill full name, faculty (dropdown), 6-digit student ID, phone `+998901234567`, password `secret1`. Tap Sign up. | Account is created with role `student`; app opens Home. | Not run |
-| ST-03 | In Sign up, switch contact type to **Telegram** and enter `@zakovat_fan`. Submit. | Phone field is hidden, Telegram field is shown; account is created with the Telegram contact. | Not run |
-| ST-04 | Sign up with student ID `12345` (5 digits), phone `998901234567` (no `+`), password `abc`. | Each field shows its own error under the field; nothing is submitted. | Not run |
-| ST-05 | Sign up with a student ID that already has an account. | Error message "account already exists" (or similar) in a SnackBar; stays on Auth. | Not run |
-| ST-06 | Log in as S1 with the correct student ID and password. | Home opens; S1's name is shown in Profile. | Not run |
-| ST-07 | Log in with a wrong password. | Readable error ("wrong student ID or password"); password field keeps focus; no crash. | Not run |
-| ST-08 | Tap the eye icon on the password field. | Password toggles between hidden and visible. | Not run |
-| ST-09 | On a small screen (e.g. 5", 360 dp wide), open the keyboard in Sign up and scroll to the last field. | No overflow stripes; every field is reachable. | Not run |
-| ST-10 | Log in, kill the app, reopen it. | User is still logged in and lands on Home, not Auth. | Not run |
-
-### 1.2 Browse games (Home)
+### Step 1: Sign up (Auth, Profile)
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| ST-11 | Log in as S3 and look at Home. | Upcoming and live games are listed as GameCards with title, date/time, place, "N spots left" and a status chip. | Not run |
-| ST-12 | Find the live game on Home. | Card shows the red **LIVE** chip; tapping it opens the Game Page (`/game`). | Not run |
-| ST-13 | Find a game where `teamLimit` teams are already registered. | Card shows the **Full** chip and "0 spots left". | Not run |
+| ST-01 | Open the app for the first time. | Auth screen opens; SegmentedButton shows **Log in \| Sign up**; Log in mode shows only student ID and password. | Not run |
+| ST-02 | Tap **Sign up**. Fill full name, faculty (dropdown), 6-digit student ID, phone `+998901234567`, password `secret1`. Submit. | Profile is saved with role `student`; app goes to **Home** and Back does not return to Auth (`pushNamedAndRemoveUntil`). | Not run |
+| ST-03 | In Sign up, switch the contact type to **Telegram**, enter `@zakovat_fan`, submit. | Phone field is replaced by the Telegram field (collection-if); account is created with the Telegram contact. | Not run |
+| ST-04 | Sign up with student ID `12345`, password `abc`, phone `998901234567`, Telegram `@ab`, empty name. | Each field shows its own error under the field (ID format, password ≥ 6, `+998XXXXXXXXX`, `@username` 5–32 chars, name required); nothing is submitted. | Not run |
+| ST-05 | Sign up with a student ID that already has an account. | "ID already in use" error; stays on Auth. | Not run |
+| ST-06 | Log in as S1 with the correct ID and password. | Role is student → lands on **Home**, not Dashboard. | Not run |
+| ST-07 | Log in with a wrong password. | Readable error in a SnackBar or under the field; no crash. | Not run |
+| ST-08 | Tap the show/hide icon on the password field. | Password toggles between hidden and visible. | Not run |
+| ST-09 | On a small phone (360 dp wide) open the keyboard in Sign up and scroll to the last field. | No overflow stripes; every field is reachable (Form in SingleChildScrollView). | Not run |
+| ST-10 | Open **Profile**, change the contact, save. | New contact is shown and kept after restarting the app. | Not run |
 
-### 1.3 Game details
-
-| ID | Steps | Expected result | Status |
-|---|---|---|---|
-| ST-14 | From Home tap an upcoming game. | Game Details shows title, date/time, place, rules, rounds, registration deadline, spots left and a **Register** button. | Not run |
-| ST-15 | Open Game Details for a game Team A is already registered for (as S1). | **Registered** chip is shown; the Register button is replaced or disabled. | Not run |
-
-### 1.4 Team
-
-| ID | Steps | Expected result | Status |
-|---|---|---|---|
-| ST-16 | Log in as S3 and open Team from the Home menu. | No-team state: short explanation and the Create Team form. | Not run |
-| ST-17 | Enter team name "Team Z", add S4's student ID, tap Create. | Team is created with S3 as captain; S4 appears under "Invited". | Not run |
-| ST-18 | Try to create a team with an empty name, or add a student ID that does not exist. | Error under the field; team is not created. | Not run |
-| ST-19 | Log in as S4 and open Team. | Invite from "Team Z" is shown with Accept / Decline. Accept → S4 becomes a member; Decline → invite disappears. | Not run |
-| ST-20 | As S2 (already in Team A), open an invite from another team and tap Accept. | Blocked with a clear message ("you are already in a team"). | Not run |
-| ST-21 | As S2 (not captain), tap **Leave team**. | S2 is removed from Team A and sees the no-team state. | Not run |
-
-### 1.5 Register for a game
+### Step 2: Create the team (Team)
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| ST-22 | As S1 (captain), open an upcoming open game and tap Register. | Confirm sheet shows the game and team name. | Not run |
-| ST-23 | In the Confirm sheet tap **Confirm**. | Team A is registered; the **Registered** chip appears; spots left drops by 1 on Game Details and Home. | Not run |
-| ST-24 | In the Confirm sheet tap **Cancel** (or swipe it down). | Sheet closes; team is **not** registered; spots left is unchanged. | Not run |
+| ST-11 | Log in as S3 and open Team. | No-team state: short explanation and the Create Team form (team name, student ID + **Add**). | Not run |
+| ST-12 | Enter "Team Z", add S4's student ID, tap Create. | Team is created with S3 as **captain**; added IDs show as Chips before submit; S4 is listed as **Pending**. | Not run |
+| ST-13 | Team name `AB` (2 chars), a 31-char name, or a name another team already has. | Error "3–30 chars" / "name taken"; team is not created. | Not run |
+| ST-14 | Add a student ID that does not exist, add the same ID twice, add S2 (already in Team A), and add more than the max team size. | Each is refused with its own message; the Chip is not added. | Not run |
+| ST-15 | Log in as S4 and open Team. | Invite Card from "Team Z" with **Accept / Decline**. Accept → S4 becomes a member (Accepted); Decline → card disappears and S3 no longer sees S4. | Not run |
+| ST-16 | As S2 (member, not captain) tap **Leave team**. | S2 is removed from Team A and sees the no-team state; Team A's member list updates. | Not run |
 
-### 1.6 Follow the game and practise
+### Step 3: Find a game (Home → Game Details)
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| ST-25 | As S1, open the live game Team A plays in. | Game Page shows title, LIVE chip, "Round X of Y" and the leaderboard: rank, team, per-round scores, total. | Not run |
-| ST-26 | **2 devices.** Keep ST-25 open; on the other phone C1 adds +1 to Team A in the current round. | Within a few seconds the score, total and rank update on S1's phone without pulling to refresh. | Not run |
-| ST-27 | Look for Team A on the leaderboard. | Own team row is highlighted. | Not run |
-| ST-28 | Two teams have the same total. | They are ordered by team name; ranks are correct. | Not run |
-| ST-29 | Open **Past Questions** from Home. | Questions of finished games only, grouped by game then round; answers are hidden. | Not run |
-| ST-30 | Tap a question. | The answer is revealed; tap again collapses it. | Not run |
-| ST-31 | Filter by one game, then type a word in search that appears in an answer. | Only matching questions of that game are shown; filters combine. | Not run |
-| ST-32 | Open Past Questions from a finished game's Game Page. | List is pre-filtered to that game. | Not run |
-| ST-33 | Open Profile, change contact, save. Then log out. | Contact is updated; log out returns to Auth and Back does not reopen Home. | Not run |
+| ST-17 | Log in as S1 and look at Home. | Upcoming games as GameCards: date, place, spots left; red **LIVE** chip on the live game; empty state if there are no games. | Not run |
+| ST-18 | Tap an upcoming game card. | Game Details opens (`/game-details` with gameId): time, place, rules, registered teams, "12/20" with LinearProgressIndicator, bottom **Register** button. | Not run |
+| ST-19 | Tap the live game card. | Opens the **Game Page** (`/game`), not Game Details. | Not run |
+
+### Step 4: Register in one tap (Game Details → Confirm sheet)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| ST-20 | As S1 (captain) tap **Register** on an open game. | Confirm sheet shows the team name and its members. | Not run |
+| ST-21 | Tap **Confirm**. | Sheet returns `true`; SnackBar confirms; spots left drops by 1; Home card shows the green **Registered** badge. | Not run |
+| ST-22 | Tap Register, then **Cancel** (or swipe the sheet down). | Nothing is registered; spots left unchanged. | Not run |
+
+### Step 5: Follow the live game (Game Page)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| ST-23 | As S1 open the live game Team A plays in. | Header with title, LIVE chip, "Round 3 of 6"; rows show rank, rank change, team name, per-round scores, total. | Not run |
+| ST-24 | Find Team A on the leaderboard. | Own team row is highlighted. | Not run |
+| ST-25 | **2 devices.** Keep ST-23 open; C1 taps + for Team A on another phone. | Score, total and order update within a few seconds without refreshing; rank change is shown. | Not run |
+| ST-26 | Two teams have the same total. | Ranking is stable and correct (ties by team name). | Not run |
+
+### Step 6: Practise (final Game Page → Past Questions)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| ST-27 | Open the Game Page of a finished game. | **Final** leaderboard with medals for the top 3; scores are read-only. | Not run |
+| ST-28 | From the final Game Page open Past Questions. | List is pre-filtered to that game (`/past-questions` with gameId). | Not run |
+| ST-29 | Open Past Questions from Home. | Only questions of **finished** games, grouped by game then round; answers hidden. | Not run |
+| ST-30 | Tap a question (ExpansionTile). | The answer is revealed; tapping again hides it. | Not run |
+| ST-31 | Filter by one game (dropdown), then pick a date range (date range picker). | Filters combine; only matching questions are shown; empty state if none. | Not run |
+| ST-32 | Log out from Profile. | Returns to Auth; Back does not reopen Home. | Not run |
 
 ---
 
 ## 2. Coordinator flow
 
-The six steps: **log in → dashboard → create game → see registered teams → start the game and enter scores → end the game and release questions.**
+| Step | Screen | What the user does → result |
+|---|---|---|
+| 1 Log in | Login → Dashboard | Dashboard with tabs Upcoming, Live, Finished |
+| 2 Create a game | Create Game form | Title, date and time, place, team limit, registration deadline → Publish; game appears on every student's Home |
+| 3 Watch registrations | Game → Registered Teams | Each team, its members and the live count (e.g. 12/20); can remove a team |
+| 4 Add questions and answers | Game → Questions | Adds questions per round with answers; hidden from students until the game ends |
+| 5 Start and score | Game → Start → Scoring | Start Game, pick the round, + / − per team or type the score; Undo reverses the last change; leaderboard re-sorts |
+| 6 End the game | Game → End | End Game + confirm; final leaderboard published; questions move to Past Questions. Menu: Edit (before start), Delete (if not live) |
+
+### Step 1: Log in (Dashboard)
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| CO-01 | Log in as C1. | App opens the **Dashboard**, not student Home. | Not run |
-| CO-02 | Look at the Dashboard tabs. | Three tabs: Upcoming / Live / Finished, each with game tiles ("12/20" registrations, date, place, status) or an empty-state text. | Not run |
-| CO-03 | Tap the FAB, fill title, place, rules, start time, registration deadline, team limit, round count; Save. | Sheet closes; the new game appears in Upcoming and on students' Home. | Not run |
-| CO-04 | In the Create Game form, set the registration deadline **after** the start time, team limit `0`, or leave the title empty. | Errors under the fields; game is not saved. | Not run |
-| CO-05 | Open an upcoming game → Game Control → menu **Edit**; change the place; Save. | Change is visible on Dashboard and on the student's Game Details. | Not run |
-| CO-06 | Game Control → menu **Delete** on a game with no results; confirm. | Game is removed from the Dashboard and from students' Home. | Not run |
-| CO-07 | Open Game Control → **Teams** tab for a game with registrations. | Header shows "N/limit teams"; each team expands to show its members. | Not run |
-| CO-08 | In the Teams tab, remove a registered team and confirm. | Team disappears from the list; spots left goes up by 1 for students. | Not run |
-| CO-09 | Tap **Start game**. | Game moves to the Live tab; status is LIVE for students; current round is 1. | Not run |
-| CO-10 | In **Scores**, tap **+** twice and **−** once for Team A in round 1. | Team A's round-1 score is 1; total and leaderboard update. | Not run |
-| CO-11 | Move to the next round, enter scores, then go back to round 1 and fix a score. | "Round X of Y" updates for students; the earlier round's score can be corrected. | Not run |
-| CO-12 | Game Control → **Questions** tab: add a question (round, text, answer), then delete another one. | Added question appears in the list; deleted one is gone. | Not run |
-| CO-13 | Tap **End game** and confirm. | Game moves to the Finished tab; the student Game Page shows the final leaderboard; the game's questions appear in students' Past Questions. | Not run |
+| CO-01 | Log in as C1. | Role is coordinator → lands on **Dashboard**, not Home. | Not run |
+| CO-02 | Look at the Dashboard. | Tabs **Upcoming / Live / Finished**, each a list of game tiles (title, date, place, "12/20", status) or an empty state ("No live games"). | Not run |
+
+### Step 2: Create a game (Create / Edit Game sheet)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| CO-03 | Tap the FAB; fill title, place, rules, date and time (pickers), team limit 20, rounds 6, registration deadline; tap **Publish**. | Sheet closes (`pop(true)`), SnackBar confirms; game is in Upcoming and on every student's Home. | Not run |
+| CO-04 | In the form leave the title empty, team limit `1` or `51`, rounds `0` or `11`. | Error under each field (all required, limit 2–50, rounds 1–10); not saved. | Not run |
+| CO-05 | Set the start time in the past, or the deadline after the start time. | Errors "start must be in the future" / "deadline before start"; not saved. | Not run |
+
+### Step 3: Watch registrations (Teams tab)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| CO-06 | Open a game's Game Control → **Teams** tab. | Header with the live count "N/limit teams"; ExpansionTile per team shows its members. | Not run |
+| CO-07 | **2 devices.** Keep the Teams tab open while S1 registers Team A. | Team A appears and the count goes up without reopening the screen. | Not run |
+| CO-08 | Tap remove on a team, confirm. | Team disappears; students see one more spot left; that team loses its Registered badge. | Not run |
+
+### Step 4: Add questions and answers (Questions tab)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| CO-09 | Questions tab → pick round 2 (ChoiceChip) → add a question with an answer. | Question appears under round 2. | Not run |
+| CO-10 | Try to save a question with an empty text or empty answer. | "Required" errors; not saved. | Not run |
+| CO-11 | Swipe a question away (Dismissible). | Question is deleted. | Not run |
+
+### Step 5: Start and score (Scores tab)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| CO-12 | Tap **Start Game** and confirm. | Game moves to the Live tab; students see LIVE; Game Control jumps to the **Scores** tab. | Not run |
+| CO-13 | Round 1: tap **+** twice and **−** once for Team A. | Team A round 1 = 1; total updates; student leaderboard re-sorts. | Not run |
+| CO-14 | Type a score of `5` directly for Team B. | Saved instantly; total and ranking update. | Not run |
+| CO-15 | Pick round 2, enter scores, then go back to round 1 and fix a score. | Students see "Round 2 of 6"; round 1 is corrected and totals update. | Not run |
+
+### Step 6: End the game (and Edit / Delete)
+
+| ID | Steps | Expected result | Status |
+|---|---|---|---|
+| CO-16 | Tap **End Game**, confirm in the AlertDialog. | Game moves to Finished; students see the final leaderboard; its questions appear in Past Questions. | Not run |
+| CO-17 | On an **upcoming** game: menu → **Edit**, change the place, save. | Change shows on Dashboard and on the student's Game Details. | Not run |
+| CO-18 | On an upcoming game: menu → **Delete**, confirm in the AlertDialog. | Game disappears from Dashboard and from students' Home. | Not run |
 
 ---
 
@@ -118,23 +163,22 @@ The six steps: **log in → dashboard → create game → see registered teams �
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| EC-01 | **Game full.** As a captain, open a game where all `teamLimit` spots are taken. | Register is disabled with "Full"; if forced (two captains confirm at the same time, **2 devices**), the second gets "game is full" and is not registered. | Not run |
-| EC-02 | **No team yet.** As S3 (no team), tap Register on Game Details. | App explains a team is needed and opens Team (`fromRegistration: true`). After creating a team it returns to Game Details with the new team selected. | Not run |
-| EC-03 | **No team yet, cancel.** Same as EC-02, but press Back on Team without creating a team. | Returns to Game Details; nothing is registered; no crash. | Not run |
-| EC-04 | **Deadline passed.** Open a game whose registration deadline is in the past but start time is in the future. | **Closed** chip; Register is disabled; forcing it shows "registration is closed". | Not run |
-| EC-05 | **Not captain.** As S2 (member, not captain), open an open game. | Register is disabled or shows "only the captain can register the team". | Not run |
-| EC-06 | **Already registered.** As S1, try to register Team A a second time for the same game. | Blocked with "already registered"; spots left is unchanged. | Not run |
-| EC-07 | **Undo score.** As C1, add +1 to Team A, then tap **Undo**. | Score returns to the previous value; leaderboard updates on students' phones. | Not run |
-| EC-08 | **Undo several times.** Make 3 score changes on different teams, tap Undo 3 times. | Changes are reverted in reverse order; Undo is then disabled (`canUndo` false). | Not run |
-| EC-09 | **Undo with nothing to undo.** Open Scores on a freshly started game. | Undo button is disabled. | Not run |
-| EC-10 | **Negative score.** Tap **−** on a team whose round score is 0. | Behaviour matches the rules (score stays at 0 or goes negative, but the total and rank are still correct). | Not run |
-| EC-11 | **End game.** Tap End game, then try to change a score or undo. | Scores are read-only after the game ends; Undo is disabled. | Not run |
-| EC-12 | **End game, questions hidden before.** Before ending the game, as a student look for its questions in Past Questions. | Questions of the live/upcoming game are **not** visible (also denied by Firestore rules). After End game they appear. | Not run |
-| EC-13 | **Removed team.** C1 removes Team A from a game while S1 has Game Details open. | S1 sees the Registered chip disappear and can register again if spots and deadline allow. | Not run |
-| EC-14 | **Leave team after registering.** S2 leaves Team A after the team is registered. | Team stays registered with the remaining members; S2 no longer sees the game as Registered. | Not run |
-| EC-15 | **Role guard.** As a student, try to open `/dashboard` or `/game-control` (e.g. via deep link or debug route). | Access is refused or redirected to Home; no coordinator actions are possible. | Not run |
-| EC-16 | **No connection.** Turn on airplane mode and open Home / Game Page. | ErrorView with a readable message and **Retry**; Retry works after reconnecting. | Not run |
-| EC-17 | **Empty lists.** Coordinator with no live games opens the Live tab; student opens Past Questions with a filter that matches nothing. | EmptyState with a short message ("No live games", "No questions found"), not a blank screen. | Not run |
+| EC-01 | **Game full.** As a captain open a game where all `teamLimit` spots are taken. | Register is disabled (`onPressed: null`) and shows **Full**; Home card shows Full. | Not run |
+| EC-02 | **Game full at the same time.** **2 devices.** Two captains confirm the last spot at the same time. | Only one team is registered; the other gets "game is full". | Not run |
+| EC-03 | **No team yet.** As S3 tap Register on Game Details. | App opens Team (`pushNamed('/team')`); after creating the team it pops back with the team and the Confirm sheet opens again. | Not run |
+| EC-04 | **No team yet, cancel.** Same as EC-03 but press Back without creating a team. | Back on Game Details; nothing registered; no crash. | Not run |
+| EC-05 | **Deadline passed.** Open a game whose registration deadline is past but start time is in the future. | **Closed** chip; Register disabled; the notifier also refuses it ("registration is closed"). | Not run |
+| EC-06 | **Not captain.** As S2 (member) open an open game. | Register is disabled or shows "only the captain can register". | Not run |
+| EC-07 | **Already registered.** As S1 try to register Team A again for the same game. | Refused with "already registered"; spots left unchanged. | Not run |
+| EC-08 | **Undo score.** C1 taps + for Team A, then **Undo**. | Score returns to the previous value; students' leaderboard follows. | Not run |
+| EC-09 | **Undo several times.** Make 3 changes on different teams/rounds, tap Undo 3 times. | Changes are reverted in reverse order; Undo then becomes disabled. | Not run |
+| EC-10 | **Nothing to undo.** Open Scores right after Start Game. | Undo is disabled. | Not run |
+| EC-11 | **Score below 0 / not a number.** Tap − on a score of 0; type `-2`, `2.5` or `abc`. | Score stays ≥ 0; invalid input is refused (whole number only, `int.tryParse`). | Not run |
+| EC-12 | **End game, then score.** After End Game try +, −, typing a score or Undo. | Scores are read-only; nothing changes. | Not run |
+| EC-13 | **Questions hidden before the end.** Before End Game, as a student search Past Questions for that game's questions. | Not visible (game is not `finished`; Firestore rules also deny the read). After End Game they appear. | Not run |
+| EC-14 | **Edit / Delete a live game.** Open the menu on a live game. | Edit is unavailable (upcoming only) and Delete is unavailable (not while live). | Not run |
+| EC-15 | **Role guard.** As a student try to open `/dashboard` or `/game-control`. | Refused or redirected to Home; no coordinator actions possible. | Not run |
+| EC-16 | **No connection.** Turn on airplane mode, open Home and the Game Page. | ErrorView with a readable message and **Retry**; works again after reconnecting. | Not run |
 
 ---
 
@@ -142,10 +186,10 @@ The six steps: **log in → dashboard → create game → see registered teams �
 
 | Section | Cases |
 |---|---|
-| Student flow | 33 |
-| Coordinator flow | 13 |
-| Edge cases | 17 |
-| **Total** | **63** |
+| Student flow (6 steps) | 32 |
+| Coordinator flow (6 steps) | 18 |
+| Edge cases | 16 |
+| **Total** | **66** |
 
 ## Results log
 
