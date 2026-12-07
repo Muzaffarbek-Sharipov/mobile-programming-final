@@ -1,0 +1,124 @@
+name: Daily issues
+
+# Opens one issue per team member every morning from .github/daily-plan.json.
+# Safe to re-run: an issue whose title already exists is skipped.
+
+on:
+  schedule:
+    - cron: "0 3 * * *" # 03:00 UTC = 08:00 Tashkent
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Plan date to open (YYYY-MM-DD). Empty = today in Tashkent."
+        required: false
+        type: string
+
+permissions:
+  issues: write
+  contents: read
+
+concurrency:
+  group: daily-issues
+  cancel-in-progress: false
+
+jobs:
+  open-issues:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/github-script@v7
+        env:
+          PLAN_DATE: ${{ inputs.date }}
+        with:
+          script: |
+            const fs = require('fs');
+            const plan = JSON.parse(fs.readFileSync('.github/daily-plan.json', 'utf8'));
+            const { owner, repo } = context.repo;
+
+            // Today in Tashkent (UTC+5) unless a date was given.
+            const date = (process.env.PLAN_DATE || '').trim()
+              || new Date(Date.now() + 5 * 3600 * 1000).toISOString().slice(0, 10);
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+              core.setFailed(`Bad date "${date}", use YYYY-MM-DD`);
+              return;
+            }
+
+            const tasks = plan.tasks.filter(t => t.date === date);
+            if (tasks.length === 0) {
+              core.info(`No tasks planned for ${date}.`);
+              return;
+            }
+
+            const week = plan.weeks.find(w => date >= w.start && date <= w.end);
+            const milestones = await github.paginate(github.rest.issues.listMilestones,
+              { owner, repo, state: 'all', per_page: 100 });
+            const milestone = week && milestones.find(m => m.title === week.milestone);
+
+            const existing = await github.paginate(github.rest.issues.listForRepo,
+              { owner, repo, state: 'all', labels: 'daily-task', per_page: 100 });
+            const existingTitles = new Set(existing.map(i => i.title));
+
+            const pretty = new Date(date + 'T00:00:00Z')
+              .toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+
+            const summary = [];
+            for (const t of tasks) {
+              const m = plan.members[t.member];
+              const title = `[Day ${t.day} · ${pretty}] ${m.name}: ${t.title}`;
+              if (existingTitles.has(title)) {
+                core.info(`Already exists: ${title}`);
+                continue;
+              }
+
+              const branch = `${t.member}/day-${String(t.day).padStart(2, '0')}`;
+              const body = [
+                `**Owner:** @${m.github} (${m.name}), area: ${m.area}`,
+                `**Due:** end of ${pretty}${week ? ` · milestone **${week.milestone}**` : ''}`,
+                '',
+                '### Tasks',
+                ...t.tasks.map(x => `- [ ] ${x}`),
+                '',
+                '### Done when',
+                `- [ ] ${t.done}`,
+                '',
+                '### How to deliver',
+                '```bash',
+                'git checkout main && git pull',
+                `git checkout -b ${branch}`,
+                '# ...work, commit at least once today...',
+                `git commit -m "feat(<area>): <what you did> (#<this issue number>)"`,
+                `git push -u origin ${branch}`,
+                '```',
+                'Open a PR to `main` with `Closes #<this issue number>` in the description, ask your reviewer (see docs/PLAN.md), and merge the same day.',
+                'Blocked? Comment here and tag the person you are waiting on.',
+              ].join('\n');
+
+              const labels = ['daily-task', m.label];
+              if (week) labels.push(week.label);
+
+              const { data: issue } = await github.rest.issues.create({
+                owner, repo, title, body, labels,
+                milestone: milestone ? milestone.number : undefined,
+              });
+
+              // Assign separately: a member who has not accepted the repo invite
+              // cannot be assigned, and that must not stop the other issues.
+              try {
+                await github.rest.issues.addAssignees({
+                  owner, repo, issue_number: issue.number, assignees: [m.github],
+                });
+              } catch (e) {
+                core.warning(`Could not assign ${m.github} to #${issue.number}: ${e.message}`);
+              }
+
+              core.info(`Opened #${issue.number}: ${title}`);
+              summary.push([`#${issue.number}`, m.name, t.title]);
+            }
+
+            if (summary.length) {
+              await core.summary
+                .addHeading(`Daily issues for ${date}`)
+                .addTable([[{ data: 'Issue', header: true }, { data: 'Member', header: true }, { data: 'Task', header: true }], ...summary])
+                .write();
+            }
