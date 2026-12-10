@@ -1,0 +1,160 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../game_control/game_control_screen.dart';
+import 'sample_games.dart';
+import 'wireframe_style.dart';
+
+/// "Manage game" bottom sheet from the ⋮ button (wireframe C2).
+Future<void> showManageGameSheet(BuildContext context, SampleGame game) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    // Keep the coordinator look inside the sheet's own route.
+    builder: (_) => WfTheme(
+      child: _ManageGameSheet(game: game, host: context),
+    ),
+  );
+}
+
+class _ManageGameSheet extends StatelessWidget {
+  const _ManageGameSheet({required this.game, required this.host});
+
+  final SampleGame game;
+
+  /// Context of the screen that opened the sheet, used after it closes.
+  final BuildContext host;
+
+  static final _date = DateFormat('d MMM');
+
+  String get _state => switch (game.status) {
+    SampleStatus.upcoming when game.isFull => 'Registration full',
+    SampleStatus.upcoming => 'Registration open',
+    SampleStatus.live => 'Live now',
+    SampleStatus.finished => 'Finished',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final questions = sampleQuestionsFor(game.id).length;
+    final hidden = game.status == SampleStatus.finished
+        ? 'visible in Past Questions'
+        : 'hidden from students';
+
+    void go(void Function() action) {
+      Navigator.pop(context);
+      action();
+    }
+
+    return SafeArea(
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    game.title,
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${_date.format(game.startTime)} · $_state',
+                    style: text.bodyMedium?.copyWith(color: Wf.muted),
+                  ),
+                ],
+              ),
+            ),
+            _Item(
+              icon: Icons.edit_outlined,
+              title: 'Edit game',
+              subtitle: 'Until the game starts',
+              enabled: game.status == SampleStatus.upcoming,
+              onTap: () => go(() => showComingSoon(host, 'Editing')),
+            ),
+            _Item(
+              icon: Icons.copy_outlined,
+              title: 'Duplicate game',
+              subtitle: 'Copy details to a new draft',
+              onTap: () => go(() => showComingSoon(host, 'Duplicating games')),
+            ),
+            _Item(
+              icon: Icons.group_outlined,
+              title: 'Registered teams',
+              subtitle: '${game.registeredCount} / ${game.teamLimit}',
+              onTap: () => go(
+                () => GameControlScreen.open(
+                  host,
+                  game.id,
+                  tab: GameControlTab.teams,
+                ),
+              ),
+            ),
+            _Item(
+              icon: Icons.menu_book_outlined,
+              title: 'Questions',
+              subtitle: '$questions added · $hidden',
+              onTap: () => go(
+                () => GameControlScreen.open(
+                  host,
+                  game.id,
+                  tab: GameControlTab.questions,
+                ),
+              ),
+            ),
+            _Item(
+              icon: Icons.delete_outline,
+              title: 'Delete game',
+              subtitle: 'Not available while live',
+              enabled: game.status != SampleStatus.live,
+              onTap: () => go(() => showComingSoon(host, 'Deleting')),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Item extends StatelessWidget {
+  const _Item({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+    this.enabled = true,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+  final bool enabled;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ListTile(
+      enabled: enabled,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
+      leading: Icon(icon, color: enabled ? Wf.ink : Wf.muted),
+      title: Text(
+        title,
+        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ),
+      subtitle: Text(
+        subtitle,
+        style: text.bodyMedium?.copyWith(color: Wf.muted),
+      ),
+      onTap: onTap,
+    );
+  }
+}
