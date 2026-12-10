@@ -221,7 +221,7 @@ class _Scoring extends StatefulWidget {
   State<_Scoring> createState() => _ScoringState();
 }
 
-class _ScoringState extends State<_Scoring> {
+class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
   static const _steps = [1, 5, 10];
   static final _time = DateFormat('HH:mm');
 
@@ -240,10 +240,26 @@ class _ScoringState extends State<_Scoring> {
   int _step = 1;
   final _history = <_Change>[];
 
+  // TabBarView drops tabs that are off screen. Without this every score
+  // change and the undo history were lost when switching to Teams and back.
+  @override
+  bool get wantKeepAlive => true;
+
   bool get _live => widget.game.status == SampleStatus.live;
   bool get _lastRound => _liveRound >= widget.game.roundCount;
 
   int _total(String id) => _scores[id]!.fold(0, (a, b) => a + b);
+
+  // Same total = same place, like 1, 2, 2, 4.
+  int _rank(String id) {
+    final mine = _total(id);
+    return 1 + _scores.keys.where((other) => _total(other) > mine).length;
+  }
+
+  // The parent gets a copy, not the map we keep changing.
+  void _report() => widget.onScoresChanged({
+    for (final MapEntry(:key, :value) in _scores.entries) key: [...value],
+  });
 
   void _change(String teamId, int delta) {
     final before = _scores[teamId]![_round - 1];
@@ -253,7 +269,7 @@ class _ScoringState extends State<_Scoring> {
       _scores[teamId]![_round - 1] = after;
       _history.add(_Change(teamId, _round, before, after));
     });
-    widget.onScoresChanged(_scores);
+    _report();
   }
 
   void _undo() {
@@ -262,7 +278,7 @@ class _ScoringState extends State<_Scoring> {
       final last = _history.removeLast();
       _scores[last.teamId]![last.round - 1] = last.before;
     });
-    widget.onScoresChanged(_scores);
+    _report();
   }
 
   void _nextRound() {
@@ -272,10 +288,16 @@ class _ScoringState extends State<_Scoring> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final text = Theme.of(context).textTheme;
     final game = widget.game;
-    final teamIds = [...game.registeredTeamIds]
-      ..sort((a, b) => _total(b).compareTo(_total(a)));
+    // Rows stay in registration order while scoring. If they re-sorted by
+    // total, a team overtaking another would move under the coordinator's
+    // finger and the next tap would score the wrong team.
+    final teamIds = _live
+        ? game.registeredTeamIds
+        : ([...game.registeredTeamIds]
+            ..sort((a, b) => _total(b).compareTo(_total(a))));
     final last = _history.isEmpty ? null : _history.last;
 
     return Column(
@@ -287,6 +309,8 @@ class _ScoringState extends State<_Scoring> {
               WfSegmented(
                 labels: [for (var r = 1; r <= game.roundCount; r++) 'Round $r'],
                 selected: _round - 1,
+                // can fix earlier rounds, but not score one that hasn't started
+                enabledCount: _live ? _liveRound : null,
                 onSelected: (i) => setState(() => _round = i + 1),
               ),
               if (_live) ...[
@@ -326,9 +350,9 @@ class _ScoringState extends State<_Scoring> {
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     children: [
-                      for (final (i, id) in teamIds.indexed)
+                      for (final id in teamIds)
                         _ScoreRow(
-                          rank: i + 1,
+                          rank: _rank(id),
                           name: sampleTeamById(id)?.name ?? id,
                           score: _scores[id]![_round - 1],
                           total: _total(id),

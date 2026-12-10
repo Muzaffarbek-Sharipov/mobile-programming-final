@@ -306,11 +306,18 @@ class WfSegmented extends StatelessWidget {
     required this.labels,
     required this.selected,
     required this.onSelected,
+    this.enabledCount,
   });
 
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelected;
+
+  // Only the first [enabledCount] items can be tapped, the rest are greyed
+  // out. null means all of them.
+  final int? enabledCount;
+
+  bool _enabled(int i) => enabledCount == null || i < enabledCount!;
 
   @override
   Widget build(BuildContext context) {
@@ -326,7 +333,7 @@ class WfSegmented extends StatelessWidget {
           for (final (i, label) in labels.indexed)
             Expanded(
               child: GestureDetector(
-                onTap: () => onSelected(i),
+                onTap: _enabled(i) ? () => onSelected(i) : null,
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   height: 40,
@@ -340,7 +347,9 @@ class WfSegmented extends StatelessWidget {
                     maxLines: 1,
                     style: text?.copyWith(
                       fontWeight: FontWeight.w700,
-                      color: i == selected ? Colors.white : Wf.ink,
+                      color: i == selected
+                          ? Colors.white
+                          : (_enabled(i) ? Wf.ink : Wf.muted),
                     ),
                   ),
                 ),
