@@ -2,15 +2,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
 import '../dashboard/wireframe_style.dart';
+import 'leaderboard_row.dart';
 
 /// Game Page (route `/game`): live or final leaderboard of one game.
 ///
 /// Laid out after the wireframes "S5 · Live game" and "S6 · Final results",
 /// with the same greyscale monospace look as the coordinator screens
 /// ([WfTheme]).
-/// Day 2 (#12): only the header, filled with hard-coded sample data. The
-/// leaderboard comes next, and the sample data is swapped for
-/// `gamesProvider` / `leaderboardProvider(gameId)` later.
+/// Header (#12) and leaderboard rows (#21), filled with hard-coded sample
+/// data. The sample data is swapped for `gamesProvider` /
+/// `leaderboardProvider(gameId)` later.
 class GamePageScreen extends StatelessWidget {
   const GamePageScreen({super.key, required this.gameId});
 
@@ -48,18 +49,107 @@ class GamePageScreen extends StatelessWidget {
             child: Divider(height: 1),
           ),
         ),
-        body: ListView(
-          children: const [
-            _RoundBanner(
+        body: Column(
+          children: [
+            const _RoundBanner(
               status: status,
               currentRound: _sampleCurrentRound,
               roundCount: _sampleRoundCount,
+            ),
+            const LeaderboardHeader(roundCount: _sampleRoundCount),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _sampleLeaderboard.length,
+                itemBuilder: (context, i) {
+                  final entry = _sampleLeaderboard[i];
+                  return LeaderboardRow(
+                    key: ValueKey(entry.teamId),
+                    entry: entry,
+                    roundCount: _sampleRoundCount,
+                  );
+                },
+              ),
             ),
           ],
         ),
       ),
     );
   }
+
+  // 10 teams after round 3 of 6, already sorted, ties share a place.
+  // Same shape as `leaderboardProvider(gameId)` returns.
+  static const _sampleLeaderboard = [
+    LeaderboardEntry(
+      teamId: 't1',
+      teamName: 'Bilimdonlar',
+      rounds: [6, 5, 4],
+      total: 15,
+      rank: 1,
+    ),
+    LeaderboardEntry(
+      teamId: 't2',
+      teamName: 'Quiz Wizards',
+      rounds: [5, 5, 4],
+      total: 14,
+      rank: 2,
+    ),
+    LeaderboardEntry(
+      teamId: 't3',
+      teamName: 'Chaqmoq',
+      rounds: [5, 4, 4],
+      total: 13,
+      rank: 3,
+    ),
+    LeaderboardEntry(
+      teamId: 't4',
+      teamName: 'NUU Owls',
+      rounds: [4, 4, 5],
+      total: 13,
+      rank: 3,
+    ),
+    LeaderboardEntry(
+      teamId: 't5',
+      teamName: 'Mantiq',
+      rounds: [4, 3, 4],
+      total: 11,
+      rank: 5,
+    ),
+    LeaderboardEntry(
+      teamId: 't6',
+      teamName: 'Sharq Yulduzlari',
+      rounds: [3, 4, 3],
+      total: 10,
+      rank: 6,
+    ),
+    LeaderboardEntry(
+      teamId: 't7',
+      teamName: 'Algoritm',
+      rounds: [3, 3, 3],
+      total: 9,
+      rank: 7,
+    ),
+    LeaderboardEntry(
+      teamId: 't8',
+      teamName: 'Fizmat Brains',
+      rounds: [2, 3, 3],
+      total: 8,
+      rank: 8,
+    ),
+    LeaderboardEntry(
+      teamId: 't9',
+      teamName: 'Zakovatchilar',
+      rounds: [2, 2, 2],
+      total: 6,
+      rank: 9,
+    ),
+    LeaderboardEntry(
+      teamId: 't10',
+      teamName: 'Ikkinchi Kurs',
+      rounds: [1, 2, 1],
+      total: 4,
+      rank: 10,
+    ),
+  ];
 }
 
 /// Small overline ("Game Page" / "Final results") above the game title,
