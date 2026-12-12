@@ -2,13 +2,14 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:zakovat_club/app.dart';
+import 'package:zakovat_club/screens/auth/auth_screen.dart';
 
 void main() {
-  testWidgets('app opens on the Auth placeholder', (tester) async {
+  testWidgets('app opens on the Auth screen', (tester) async {
     await tester.pumpWidget(const ZakovatApp());
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, 'Auth'), findsOneWidget);
+    expect(find.byType(AuthScreen), findsOneWidget);
   });
 
   testWidgets('every route opens its own screen', (tester) async {
@@ -17,7 +18,7 @@ void main() {
     final navigator = tester.state<NavigatorState>(find.byType(Navigator));
 
     const expected = {
-      AppRoutes.auth: ('Auth', null),
+      AppRoutes.auth: (null, null), // no app bar, checked by type
       AppRoutes.home: ('Home', null),
       AppRoutes.gameDetails: ('Game Details', 'g1'),
       AppRoutes.team: ('Team', true),
@@ -32,7 +33,16 @@ void main() {
     for (final MapEntry(key: route, value: (title, args)) in expected.entries) {
       navigator.pushNamed(route, arguments: args);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, title), findsOneWidget, reason: route);
+      if (title == null) {
+        // the first Auth screen is offstage under the pushed one
+        expect(find.byType(AuthScreen), findsOneWidget, reason: route);
+      } else {
+        expect(
+          find.widgetWithText(AppBar, title),
+          findsOneWidget,
+          reason: route,
+        );
+      }
       navigator.pop();
       await tester.pumpAndSettle();
     }
