@@ -1,19 +1,22 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../dashboard/wireframe_style.dart';
 
 /// Game Page (route `/game`): live or final leaderboard of one game.
 ///
-/// Laid out after the wireframes "S5 · Live game" and "S6 · Final results".
+/// Laid out after the wireframes "S5 · Live game" and "S6 · Final results",
+/// with the same greyscale monospace look as the coordinator screens
+/// ([WfTheme]).
 /// Day 2 (#12): only the header, filled with hard-coded sample data. The
 /// leaderboard comes next, and the sample data is swapped for
-/// `gamesProvider` / `leaderboardProvider(gameId)` once the provider API lands.
+/// `gamesProvider` / `leaderboardProvider(gameId)` later.
 class GamePageScreen extends StatelessWidget {
   const GamePageScreen({super.key, required this.gameId});
 
   final String gameId;
 
-  // Hard-coded until the providers are merged.
+  // Hard-coded for now.
   static const _sampleTitle = 'NUU Autumn Cup';
   static const _sampleStatus = GameStatus.live;
   static const _sampleCurrentRound = 3;
@@ -22,36 +25,38 @@ class GamePageScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const status = _sampleStatus;
-    return Scaffold(
-      appBar: AppBar(
-        toolbarHeight: 72,
-        // Chevron back button, as in the wireframes.
-        leading: Navigator.canPop(context)
-            ? IconButton(
-                icon: const Icon(Icons.chevron_left, size: 32),
-                tooltip: 'Back',
-                onPressed: () => Navigator.maybePop(context),
-              )
-            : null,
-        titleSpacing: 0,
-        title: const _GamePageTitle(title: _sampleTitle, status: status),
-        actions: const [
-          _StatusChip(status: status),
-          SizedBox(width: 16),
-        ],
-        bottom: const PreferredSize(
-          preferredSize: Size.fromHeight(1),
-          child: Divider(height: 1),
-        ),
-      ),
-      body: ListView(
-        children: const [
-          _RoundBanner(
-            status: status,
-            currentRound: _sampleCurrentRound,
-            roundCount: _sampleRoundCount,
+    return WfTheme(
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 72,
+          // Chevron back button, as in the wireframes.
+          leading: Navigator.canPop(context)
+              ? IconButton(
+                  icon: const Icon(Icons.chevron_left, size: 32),
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.maybePop(context),
+                )
+              : null,
+          titleSpacing: 0,
+          title: const _GamePageTitle(title: _sampleTitle, status: status),
+          actions: const [
+            _StatusChip(status: status),
+            SizedBox(width: 16),
+          ],
+          bottom: const PreferredSize(
+            preferredSize: Size.fromHeight(1),
+            child: Divider(height: 1),
           ),
-        ],
+        ),
+        body: ListView(
+          children: const [
+            _RoundBanner(
+              status: status,
+              currentRound: _sampleCurrentRound,
+              roundCount: _sampleRoundCount,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -77,9 +82,7 @@ class _GamePageTitle extends StatelessWidget {
       children: [
         Text(
           overline,
-          style: theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-          ),
+          style: theme.textTheme.labelLarge?.copyWith(color: Wf.muted),
         ),
         Text(
           title,
@@ -115,13 +118,11 @@ class _RoundBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final muted = Theme.of(context).textTheme.bodyMedium
+        ?.copyWith(color: Wf.muted);
     final isLive = status == GameStatus.live;
     return Container(
-      color: theme.colorScheme.surfaceContainerHighest,
+      color: Wf.fill,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
@@ -129,12 +130,12 @@ class _RoundBanner extends StatelessWidget {
             Container(
               width: 10,
               height: 10,
-              decoration: BoxDecoration(
-                color: theme.colorScheme.onSurface,
+              decoration: const BoxDecoration(
+                color: Wf.ink,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 12),
             Expanded(
               child: Text(
                 'Updates instantly as scores are entered',
@@ -142,52 +143,26 @@ class _RoundBanner extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-          ],
-          Text(_roundText, style: isLive ? muted : theme.textTheme.labelLarge),
+          ] else
+            const Spacer(),
+          Text(_roundText, style: muted),
         ],
       ),
     );
   }
 }
 
-/// Local stand-in for the shared StatusChip (#11, lib/widgets/).
-/// Styled after the wireframes: dark fill for LIVE, light grey otherwise.
-/// Replace with the shared widget once it is merged.
+/// Status label in the app bar: dark LIVE, grey UPCOMING / FINISHED,
+/// as in the S5 and S6 wireframes.
 class _StatusChip extends StatelessWidget {
   const _StatusChip({required this.status});
 
   final GameStatus status;
 
   @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final (label, background, foreground) = switch (status) {
-      GameStatus.upcoming => (
-        'UPCOMING',
-        colors.surfaceContainerHighest,
-        colors.onSurfaceVariant,
-      ),
-      GameStatus.live => ('LIVE', colors.onSurface, colors.surface),
-      GameStatus.finished => (
-        'FINISHED',
-        colors.surfaceContainerHighest,
-        colors.onSurfaceVariant,
-      ),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-          color: foreground,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 0.8,
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => switch (status) {
+    GameStatus.upcoming => const WfBadge('Upcoming'),
+    GameStatus.live => const WfBadge('Live', dark: true),
+    GameStatus.finished => const WfBadge('Finished'),
+  };
 }
