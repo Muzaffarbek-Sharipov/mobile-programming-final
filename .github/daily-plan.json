@@ -1,401 +1,836 @@
 {
-  "timezone": "Asia/Tashkent (UTC+5). Issues open every day at 08:00.",
+  "timezone": "Asia/Tashkent (UTC+5). Issues open every day at 08:00. Deadline moved: features done Fri Dec 18, Sat/Sun buffer.",
   "members": {
-    "sobirjon": { "name": "Sobirjon", "github": "So1jonismatov", "label": "sobirjon", "area": "Core, data, Firebase, Create/Edit Game form, release" },
-    "muzaffar":   { "name": "Muzaffarbek", "github": "Muzaffarbek-Sharipov", "label": "muzaffarbek", "area": "Auth, Team, Profile" },
-    "shamsiddin":   { "name": "Shamsiddin", "github": "Shamsiddin1206", "label": "shamsiddin", "area": "Theme, shared widgets, Home, Game Details" },
-    "farrux":     { "name": "Farrux", "github": "farrukhburiev", "label": "farrux", "area": "Game Page, Past Questions, QA" },
-    "aslbek":     { "name": "Aslbek", "github": "abekmurodov-cpu", "label": "aslbek", "area": "Dashboard, Game Control, docs" }
+    "sobirjon": {
+      "name": "Sobirjon",
+      "github": "So1jonismatov",
+      "label": "sobirjon",
+      "area": "Core, data, Firebase, Create/Edit Game form, release"
+    },
+    "muzaffar": {
+      "name": "Muzaffarbek",
+      "github": "Muzaffarbek-Sharipov",
+      "label": "muzaffarbek",
+      "area": "Auth, Team, Profile"
+    },
+    "shamsiddin": {
+      "name": "Shamsiddin",
+      "github": "Shamsiddin1206",
+      "label": "shamsiddin",
+      "area": "Theme, shared widgets, Home, Game Details"
+    },
+    "farrux": {
+      "name": "Farrux",
+      "github": "farrukhburiev",
+      "label": "farrux",
+      "area": "Game Page, Past Questions, QA"
+    },
+    "aslbek": {
+      "name": "Aslbek",
+      "github": "abekmurodov-cpu",
+      "label": "aslbek",
+      "area": "Dashboard, Game Control, docs"
+    }
   },
   "weeks": [
-    { "start": "2026-12-08", "end": "2026-12-13", "label": "week-1", "milestone": "W1 · Foundations" },
-    { "start": "2026-12-14", "end": "2026-12-20", "label": "week-2", "milestone": "W2 · Features + Firebase" },
-    { "start": "2026-12-21", "end": "2026-12-27", "label": "week-3", "milestone": "W3 · Integration + testing" },
-    { "start": "2026-12-28", "end": "2026-12-31", "label": "release", "milestone": "Release v1.0" }
+    {
+      "start": "2026-12-08",
+      "end": "2026-12-13",
+      "label": "week-1",
+      "milestone": "W1 · Foundations"
+    },
+    {
+      "start": "2026-12-14",
+      "end": "2026-12-18",
+      "label": "week-2",
+      "milestone": "W2 · Features (due Fri Dec 18)"
+    },
+    {
+      "start": "2026-12-19",
+      "end": "2026-12-20",
+      "label": "release",
+      "milestone": "Release v1.0"
+    }
   ],
   "tasks": [
-    { "day": 1, "date": "2026-12-08", "member": "sobirjon", "title": "Project skeleton: Flutter app, folders, packages, routes",
-      "tasks": ["`flutter create --org uz.nuu zakovat_club` in the repo root (Android + iOS)", "Add `flutter_riverpod` and `intl` to pubspec", "Create folders `lib/models`, `lib/data`, `lib/providers`, `lib/screens`, `lib/widgets`, `lib/theme`", "`lib/app.dart`: ProviderScope + MaterialApp + `onGenerateRoute` with all routes from docs/PLAN.md, each pointing to a placeholder screen in its owner's folder", "Merge to `main` **before 12:00** and tell the team: everyone else is waiting on this PR"],
-      "done": "`flutter run` opens the placeholder Auth screen and every route name opens its placeholder screen" },
-    { "day": 1, "date": "2026-12-08", "member": "muzaffar", "title": "Auth screen layout: Log in / Sign up toggle",
-      "tasks": ["Start after Sobirjon's skeleton PR is merged (pull `main`)", "`screens/auth/auth_screen.dart`: SegmentedButton (Log in | Sign up) toggled with setState", "Form with `GlobalKey<FormState>` inside SingleChildScrollView", "Log-in fields: student ID, password with show/hide; dispose controllers"],
-      "done": "Toggle switches modes and the keyboard never causes an overflow" },
-    { "day": 1, "date": "2026-12-08", "member": "shamsiddin", "title": "App theme (colors, typography, component themes)",
-      "tasks": ["`lib/theme/app_theme.dart`: Material 3 ColorScheme from a seed color, text theme", "Card, button, chip and input decoration themes; spacing constants (`AppSpacing`)", "Apply the theme in `app.dart` (small PR, coordinate with Sobirjon)"],
-      "done": "Placeholder screens use the new theme" },
-    { "day": 1, "date": "2026-12-08", "member": "farrux", "title": "Test plan from the user flows",
-      "tasks": ["Create `docs/TEST_PLAN.md`", "Test cases for the student flow (6 steps) and coordinator flow (6 steps) from the midterm doc", "Edge cases: game full, no team yet, deadline passed, not captain, undo score, end game", "Columns: ID, steps, expected result, status"],
-      "done": "At least 25 test cases committed" },
-    { "day": 1, "date": "2026-12-08", "member": "aslbek", "title": "Dashboard layout: Upcoming / Live / Finished tabs",
-      "tasks": ["Start after Sobirjon's skeleton PR is merged", "`screens/dashboard/dashboard_screen.dart`: AppBar, TabBar with 3 tabs, TabBarView", "Each tab: ListView.builder with a few hard-coded games for now", "FAB placeholder (opens the Create Game form later)"],
-      "done": "Dashboard route shows 3 working tabs" },
-
-    { "day": 2, "date": "2026-12-09", "member": "sobirjon", "title": "Data models and enums",
-      "tasks": ["`enum Role { student, coordinator }`, `enum GameStatus { upcoming, live, finished }`", "AppUser, Team, Game, Question with final fields and `copyWith`", "`toMap` / `fromMap` on every model (Firestore-ready)", "Game getters: `spotsLeft`, `isFull`, `totalFor(teamId)`, `isRegistrationOpen`", "Unit tests for the getters"],
-      "done": "`flutter test` passes; models match docs/PLAN.md" },
-    { "day": 2, "date": "2026-12-09", "member": "muzaffar", "title": "Sign-up fields",
-      "tasks": ["Fields: full name, faculty (DropdownButtonFormField with NUU faculties), student ID, contact, password", "Contact type (phone / Telegram) chooses which field shows, using collection-if", "Test on a small screen: no overflow"],
-      "done": "Sign-up mode shows all fields; log-in mode only shows ID + password" },
-    { "day": 2, "date": "2026-12-09", "member": "shamsiddin", "title": "Shared widgets: StatusChip + InfoRow",
-      "tasks": ["`lib/widgets/status_chip.dart`: variants Registered (green), LIVE (red), Full, Closed, Finished", "`lib/widgets/info_row.dart`: Icon + label + value in a Row", "Dartdoc comment with a usage example on each widget"],
-      "done": "Widgets are in `main` and other members can import them" },
-    { "day": 2, "date": "2026-12-09", "member": "farrux", "title": "Game Page layout: header",
-      "tasks": ["`screens/game_page/game_page.dart`", "Header: game title, StatusChip, \"Round 3 of 6\"", "Use hard-coded data for now"],
-      "done": "Game Page route shows the header" },
-    { "day": 2, "date": "2026-12-09", "member": "aslbek", "title": "Coordinator game list items",
-      "tasks": ["Game tile for the Dashboard: title, date, place, registrations \"12/20\", status", "Reuse Shamsiddin's widgets where possible", "Empty state text per tab (\"No live games\")"],
-      "done": "All 3 tabs show tiles or an empty state" },
-
-    { "day": 3, "date": "2026-12-10", "member": "sobirjon", "title": "Repository interfaces + MockRepository with seed data",
-      "tasks": ["Abstract `AuthRepository`, `TeamRepository`, `GameRepository`, `QuestionRepository` in `lib/data/`", "Methods return Future / Stream so Firebase can replace them later", "Mock implementations (in memory)", "Seed: 2 coordinators, 20 students, 5 teams, 6 games (2 upcoming, 1 live, 3 finished), 30 questions"],
-      "done": "Mock repositories return seed data; interfaces documented" },
-    { "day": 3, "date": "2026-12-10", "member": "muzaffar", "title": "Validators + unit tests",
-      "tasks": ["`lib/screens/auth/validators.dart`: student ID (6 digits), password ≥ 6, phone `+998XXXXXXXXX`, Telegram `@username` (5–32 chars), name required", "Hook validators into the Auth form", "Unit tests for each validator (valid + invalid cases)"],
-      "done": "Invalid input shows an error under the field; tests pass" },
-    { "day": 3, "date": "2026-12-10", "member": "shamsiddin", "title": "GameCard widget",
-      "tasks": ["`lib/widgets/game_card.dart`: title, date/time (intl DateFormat), place, \"8 spots left\", status chips", "`onTap` callback, optional trailing widget", "Used by Home and the Dashboard"],
-      "done": "GameCard looks right with upcoming, live, full and finished games" },
-    { "day": 3, "date": "2026-12-10", "member": "farrux", "title": "Leaderboard row widget",
-      "tasks": ["Row: rank, team name (Expanded), per-round scores, total", "Header row with round numbers", "ListView.builder with `ValueKey(team.id)` on each row"],
-      "done": "Leaderboard renders 10 hard-coded teams × 6 rounds without overflow" },
-    { "day": 3, "date": "2026-12-10", "member": "aslbek", "title": "Game Control scaffold",
-      "tasks": ["`screens/game_control/game_control_screen.dart`", "AppBar with the game title and a PopupMenuButton (Edit / Delete, no actions yet)", "TabBar: Teams / Questions / Scores, with a TabController"],
-      "done": "Game Control route shows 3 tabs" },
-
-    { "day": 4, "date": "2026-12-11", "member": "sobirjon", "title": "Providers: auth, teams, games, questions (public API)",
-      "tasks": ["`authProvider`, `teamsProvider`, `gamesProvider`, `questionsProvider` with the method names in docs/PLAN.md (API contract)", "Methods can be thin, but every name and signature must exist", "Dartdoc on every public method", "Tell the team when it's merged: from now on screens call these providers"],
-      "done": "All provider methods from the contract exist and work against the mock" },
-    { "day": 4, "date": "2026-12-11", "member": "muzaffar", "title": "Team screen layout: no-team state + create form",
-      "tasks": ["`screens/team/team_screen.dart`", "No-team state: short explanation + Create Team form", "Form: team name, student ID field + Add button"],
-      "done": "Team route shows the create form" },
-    { "day": 4, "date": "2026-12-11", "member": "shamsiddin", "title": "EmptyState, LoadingView, ErrorView widgets",
-      "tasks": ["`lib/widgets/state_views.dart`: EmptyState (icon + message), LoadingView, ErrorView (message + Retry button)", "Post a message to the team: everyone uses these for loading/error/empty"],
-      "done": "Widgets merged and documented" },
-    { "day": 4, "date": "2026-12-11", "member": "farrux", "title": "Past Questions layout",
-      "tasks": ["`screens/past_questions/past_questions_screen.dart`", "Questions grouped by game, then by round", "ExpansionTile: question visible, tap to reveal the answer", "Hard-coded data for now"],
-      "done": "Route shows grouped questions; answers are hidden until tapped" },
-    { "day": 4, "date": "2026-12-11", "member": "aslbek", "title": "Teams tab layout",
-      "tasks": ["ExpansionTile per registered team with its members", "Header with count \"12/20 teams\"", "Remove icon per team (no action yet)"],
-      "done": "Teams tab renders hard-coded teams" },
-
-    { "day": 5, "date": "2026-12-12", "member": "sobirjon", "title": "Derived providers + business rules",
-      "tasks": ["`myTeamProvider`, `leaderboardProvider(gameId)` (sum round scores, sort desc, ties by name)", "Rules inside notifiers: only the captain registers, game full, deadline passed, already registered, user already in a team", "Unit tests for the leaderboard and register rules"],
-      "done": "Tests pass; rule violations throw clear error messages that screens can show" },
-    { "day": 5, "date": "2026-12-12", "member": "muzaffar", "title": "Add teammates as chips",
-      "tasks": ["IDs being added are kept in setState and shown as Chips in a Wrap, with delete", "Local checks: no duplicates, not yourself, max team size 6"],
-      "done": "Adding/removing IDs works with error messages" },
-    { "day": 5, "date": "2026-12-12", "member": "shamsiddin", "title": "Home screen layout",
-      "tasks": ["`screens/home/home_screen.dart`", "AppBar: title + Past Questions and Profile actions", "ListView.builder of GameCards with seed data; EmptyState when the list is empty"],
-      "done": "Home shows game cards" },
-    { "day": 5, "date": "2026-12-12", "member": "farrux", "title": "Past Questions filters UI",
-      "tasks": ["DropdownButton to pick a game", "Date range via showDateRangePicker", "Search TextField; filter state in setState; Clear filters button"],
-      "done": "Filter controls visible and hold their state (logic comes later)" },
-    { "day": 5, "date": "2026-12-12", "member": "aslbek", "title": "Questions tab layout",
-      "tasks": ["Round ChoiceChips (1..roundCount)", "List of question + answer for the selected round", "FAB for adding a question (no action yet)"],
-      "done": "Switching rounds changes the list" },
-
-    { "day": 6, "date": "2026-12-13", "member": "sobirjon", "title": "Firebase project setup",
-      "tasks": ["Create the Firebase project; add all 5 members", "Enable Email/Password auth and Firestore (test mode for now)", "`flutterfire configure` for Android; `firebase_core` init in `main.dart`", "Write the setup steps in README → Setup"],
-      "done": "App starts with Firebase initialized; any member can follow the README to run it" },
-    { "day": 6, "date": "2026-12-13", "member": "muzaffar", "title": "Team members list + invite card UI",
-      "tasks": ["Team view: team name, captain badge, members with Accepted / Pending", "Invite card for invited users: team name, captain, Accept / Decline buttons", "Use mock data"],
-      "done": "Both states (has team / has invite) render correctly" },
-    { "day": 6, "date": "2026-12-13", "member": "shamsiddin", "title": "Game Details layout",
-      "tasks": ["`screens/game_details/game_details_screen.dart`", "InfoRows: time, place, registration deadline; rules text", "LinearProgressIndicator \"12/20 teams\"; list of registered teams", "Bottom ElevatedButton \"Register\""],
-      "done": "Game Details matches the wireframe" },
-    { "day": 6, "date": "2026-12-13", "member": "farrux", "title": "Final leaderboard UI",
-      "tasks": ["When the game is finished: \"Final results\" banner", "Medals 🥇🥈🥉 for the top 3", "Button \"Practise these questions\" (navigation later)"],
-      "done": "Finished state looks different from live state" },
-    { "day": 6, "date": "2026-12-13", "member": "aslbek", "title": "Scores tab layout",
-      "tasks": ["Round selector at the top", "Row per team: name, − score +, total", "Undo button; Start / End game button area"],
-      "done": "Scores tab matches the Game Control wireframe" },
-
-    { "day": 7, "date": "2026-12-14", "member": "sobirjon", "title": "FirebaseAuthRepository",
-      "tasks": ["Sign up with synthetic email `<studentId>@zakovat.nuu` + password", "Create `users/{uid}` doc with profile and role `student`", "Sign in, sign out, `authStateChanges` stream", "Map FirebaseAuthException codes to friendly messages"],
-      "done": "Sign-up and log-in work against Firebase behind the same AuthRepository interface" },
-    { "day": 7, "date": "2026-12-14", "member": "muzaffar", "title": "Wire Auth to authProvider",
-      "tasks": ["Log in / Sign up call `authProvider`", "Loading indicator on the button while waiting", "On success: `pushNamedAndRemoveUntil` to `/home` (student) or `/dashboard` (coordinator)", "Errors in a SnackBar"],
-      "done": "Seed student lands on Home, seed coordinator lands on Dashboard" },
-    { "day": 7, "date": "2026-12-14", "member": "shamsiddin", "title": "Home wired to providers",
-      "tasks": ["`ref.watch(gamesProvider)`; live first, then upcoming by startTime", "Registered badge from `myTeamProvider`; LIVE chip", "Loading / error / empty via shared state widgets"],
-      "done": "Home shows real provider data" },
-    { "day": 7, "date": "2026-12-14", "member": "farrux", "title": "Game Page wired to leaderboardProvider",
-      "tasks": ["Read `gameId` from route arguments", "`ref.watch(leaderboardProvider(gameId))`", "\"Round X of Y\" from `game.currentRound` / `roundCount`"],
-      "done": "Game Page shows the seeded live game's real leaderboard" },
-    { "day": 7, "date": "2026-12-14", "member": "aslbek", "title": "Dashboard wired to gamesProvider",
-      "tasks": ["Filter games by status per tab", "Tap a game → `/game-control` with `gameId`"],
-      "done": "Tabs show real provider data and open Game Control" },
-
-    { "day": 8, "date": "2026-12-15", "member": "sobirjon", "title": "Firestore: users and teams",
-      "tasks": ["FirebaseTeamRepository: create team, invite by student ID (look up `users`)", "Accept / decline in a transaction (invitedIds → memberIds, set `user.teamId`)", "Remove member / leave team; stream of my team"],
-      "done": "Team actions work on Firebase with the same interface" },
-    { "day": 8, "date": "2026-12-15", "member": "muzaffar", "title": "Wire team creation",
-      "tasks": ["Create via `teamsProvider`; creator becomes captain", "Validation: name 3–30 chars and unique, ID must exist, not already in a team", "Show provider errors under the field / in SnackBar"],
-      "done": "Creating a team with invited IDs works" },
-    { "day": 8, "date": "2026-12-15", "member": "shamsiddin", "title": "Home navigation",
-      "tasks": ["Tap card → `/game-details` with `gameId` (upcoming) or `/game` (live / finished)", "AppBar actions → `/past-questions`, `/profile`"],
-      "done": "Every Home tap goes to the right screen" },
-    { "day": 8, "date": "2026-12-15", "member": "farrux", "title": "Own team highlight + rank change",
-      "tasks": ["Highlight own team's row (from `myTeamProvider`)", "▲ / ▼ arrow comparing with the previous rank (keep previous ranks in state)"],
-      "done": "Own row stands out; arrows appear after a score change" },
-    { "day": 8, "date": "2026-12-15", "member": "aslbek", "title": "Create game from Dashboard",
-      "tasks": ["FAB opens Sobirjon's `GameFormSheet` (use a stub until it's merged on Dec 20)", "When the sheet returns true: SnackBar \"Game published\""],
-      "done": "FAB → sheet → SnackBar flow works with the stub" },
-
-    { "day": 9, "date": "2026-12-16", "member": "sobirjon", "title": "Firestore: games and registrations",
-      "tasks": ["FirebaseGameRepository: stream games ordered by startTime; create / update / delete", "Register in a transaction: spots, deadline, already registered", "Remove team from game"],
-      "done": "Two phones registering for the last spot: only one succeeds" },
-    { "day": 9, "date": "2026-12-16", "member": "muzaffar", "title": "Invites: Accept / Decline",
-      "tasks": ["Wire invite card buttons to `teamsProvider`", "After Accept the screen switches to the team view", "Decline removes the card"],
-      "done": "Invited user can join or decline a team" },
-    { "day": 9, "date": "2026-12-16", "member": "shamsiddin", "title": "Game Details wired by gameId",
-      "tasks": ["Read `gameId` from route arguments; watch the game", "Loading / error / \"game not found\" states", "Real spots count in the progress bar"],
-      "done": "Game Details shows real data for any game" },
-    { "day": 9, "date": "2026-12-16", "member": "farrux", "title": "Live updates test on 2 devices",
-      "tasks": ["Coordinator phone changes a score → student phone updates (with Sobirjon's stream)", "Note the delay; write bugs as issues"],
-      "done": "Live update confirmed or bug issues opened" },
-    { "day": 9, "date": "2026-12-16", "member": "aslbek", "title": "Teams tab wired",
-      "tasks": ["Registered teams from the game + members from `teamsProvider`", "Remove team → AlertDialog → `gamesProvider.removeTeam`"],
-      "done": "Removing a team updates the count" },
-
-    { "day": 10, "date": "2026-12-17", "member": "sobirjon", "title": "Firestore: live scores, rounds, undo",
-      "tasks": ["Score updates on `games/{id}.scores` (transaction)", "Start game, set round, end game", "Undo stack in the notifier; undo writes the reverse change", "Games as a StreamProvider, so the leaderboard updates on every phone"],
-      "done": "Score change on one phone shows on another within ~1s" },
-    { "day": 10, "date": "2026-12-17", "member": "muzaffar", "title": "Captain actions + leave team",
-      "tasks": ["Captain: remove member, invite more (up to max size)", "Member: Leave team with AlertDialog confirm"],
-      "done": "Team management works for captain and members" },
-    { "day": 10, "date": "2026-12-17", "member": "shamsiddin", "title": "Confirm registration sheet",
-      "tasks": ["showModalBottomSheet with team name + members", "Confirm → `Navigator.pop(context, true)`; screen awaits the result"],
-      "done": "Sheet opens and returns true/false correctly" },
-    { "day": 10, "date": "2026-12-17", "member": "farrux", "title": "Past Questions wired to questionsProvider",
-      "tasks": ["Only questions of games with status `finished`", "Grouped by game and round with real data", "Loading / error / empty states"],
-      "done": "Past Questions shows real finished-game questions only" },
-    { "day": 10, "date": "2026-12-17", "member": "aslbek", "title": "Add / delete questions",
-      "tasks": ["Add form in a bottom sheet: round, question, answer (all required)", "Save via `questionsProvider`", "Dismissible swipe to delete + SnackBar with Undo"],
-      "done": "Coordinator can add and delete questions per round" },
-
-    { "day": 11, "date": "2026-12-18", "member": "sobirjon", "title": "Firestore: questions + security rules",
-      "tasks": ["FirebaseQuestionRepository", "Students read questions only for finished games", "`firestore.rules`: users write only their own doc, only coordinators write games/questions, captains register", "Deploy rules"],
-      "done": "Student cannot read unfinished questions (test in Rules Playground)" },
-    { "day": 11, "date": "2026-12-18", "member": "muzaffar", "title": "Profile screen",
-      "tasks": ["`/profile`: name, faculty, student ID, contact, team", "Edit contact with the same validator", "Log out → `/auth` with pushNamedAndRemoveUntil"],
-      "done": "Profile shows real data; logout works" },
-    { "day": 11, "date": "2026-12-18", "member": "shamsiddin", "title": "Register action + feedback",
-      "tasks": ["On true from the sheet call `gamesProvider.register(gameId)`", "Success SnackBar; Registered badge shows on Home", "Show provider errors"],
-      "done": "Captain registers a team in one tap + confirm" },
-    { "day": 11, "date": "2026-12-18", "member": "farrux", "title": "Filter logic",
-      "tasks": ["Filter by game, date range (game startTime), text search in question and answer", "Filters combine", "Unit tests for the filter function"],
-      "done": "Filters work together; tests pass" },
-    { "day": 11, "date": "2026-12-18", "member": "aslbek", "title": "Scores tab wired",
-      "tasks": ["+ / − call `updateScore(gameId, teamId, round, delta)`", "Tap a score to type it (int.tryParse, whole number ≥ 0)", "Saves instantly; totals update"],
-      "done": "Scores change and totals re-sort on the student Game Page" },
-
-    { "day": 12, "date": "2026-12-19", "member": "sobirjon", "title": "Create/Edit Game sheet: UI",
-      "tasks": ["`screens/game_form/game_form_sheet.dart`, opened with showModalBottomSheet(isScrollControlled: true)", "Fields: title, place, rules, date + time pickers, registration deadline, team limit, round count", "Prefilled when editing"],
-      "done": "Sheet opens in create and edit mode" },
-    { "day": 12, "date": "2026-12-19", "member": "muzaffar", "title": "Stay logged in",
-      "tasks": ["On start, listen to auth state: logged-in users skip Auth", "Show a loading screen while checking", "Role decides the first route"],
-      "done": "Restarting the app keeps you logged in" },
-    { "day": 12, "date": "2026-12-19", "member": "shamsiddin", "title": "Register button states",
-      "tasks": ["Disabled (`onPressed: null`) with label: \"Full\", \"Registration closed\", \"Only the captain can register\", \"Registered ✓\""],
-      "done": "Every edge case shows the right label" },
-    { "day": 12, "date": "2026-12-19", "member": "farrux", "title": "Pre-filtered navigation",
-      "tasks": ["Open `/past-questions` with an optional `gameId` argument → game pre-selected", "\"Practise these questions\" button on a finished Game Page uses it"],
-      "done": "Game Page (finished) → Past Questions filtered to that game" },
-    { "day": 12, "date": "2026-12-19", "member": "aslbek", "title": "Undo last score change",
-      "tasks": ["Undo button calls the notifier's undo", "Disabled when there's nothing to undo", "Test several undos in a row"],
-      "done": "Undo reverses changes one by one" },
-
-    { "day": 13, "date": "2026-12-20", "member": "sobirjon", "title": "Create/Edit Game sheet: validation + save",
-      "tasks": ["All required; team limit 2–50; rounds 1–10; start in the future; deadline before start", "`create()` / `update()` then `Navigator.pop(context, true)`", "Tell Aslbek to swap the stub for the real sheet"],
-      "done": "Published game appears on every student's Home" },
-    { "day": 13, "date": "2026-12-20", "member": "muzaffar", "title": "Loading/error states for Auth & Team",
-      "tasks": ["`AsyncValue.when` in all my screens", "Disable buttons while saving", "Friendly Firebase messages (wrong password, ID already taken)"],
-      "done": "No raw exceptions shown to users" },
-    { "day": 13, "date": "2026-12-20", "member": "shamsiddin", "title": "No-team edge case",
-      "tasks": ["Register without a team → dialog → `await pushNamed('/team')`", "If a team comes back, reopen the confirm sheet", "Pair with Muzaffarbek (Team returns `pop(context, team)`)"],
-      "done": "User with no team can create one and continue registering" },
-    { "day": 13, "date": "2026-12-20", "member": "farrux", "title": "States on Game Page / Past Questions",
-      "tasks": ["Loading, error, empty (\"no teams yet\", \"no finished games\") with the shared widgets"],
-      "done": "Both screens handle every state" },
-    { "day": 13, "date": "2026-12-20", "member": "aslbek", "title": "Edit / Delete game menu",
-      "tasks": ["PopupMenu: Edit only if upcoming (opens form in edit mode)", "Delete only if not live, with AlertDialog"],
-      "done": "Menu items enable/disable by status" },
-
-    { "day": 14, "date": "2026-12-21", "member": "sobirjon", "title": "Switch the app to Firebase",
-      "tasks": ["Providers use the Firebase repositories by default; `useMock` flag in `lib/data/config.dart` for tests", "Check every screen handles AsyncValue loading / error", "Fix breakages together with the screen owners"],
-      "done": "Whole app runs on Firebase" },
-    { "day": 14, "date": "2026-12-21", "member": "muzaffar", "title": "Team ↔ registration flow",
-      "tasks": ["When Team is opened from Game Details without a team: after creating, `Navigator.pop(context, team)`", "Test both entry points (from Home menu / from Game Details) with Shamsiddin"],
-      "done": "Registration continues after creating a team" },
-    { "day": 14, "date": "2026-12-21", "member": "shamsiddin", "title": "Home filters + pull to refresh",
-      "tasks": ["ChoiceChips All / Upcoming / Live / Finished (setState)", "RefreshIndicator"],
-      "done": "Filters work on Firebase data" },
-    { "day": 14, "date": "2026-12-21", "member": "farrux", "title": "Test pass #1: student flow",
-      "tasks": ["Run the student cases in TEST_PLAN.md on the Firebase build", "Open a `bug` issue for each failure (label the owner)", "Record results in TEST_PLAN.md"],
-      "done": "Results table updated; bugs filed" },
-    { "day": 14, "date": "2026-12-21", "member": "aslbek", "title": "Start game flow",
-      "tasks": ["Start Game (upcoming only) → confirm dialog → status live, currentRound 1", "`tabController.animateTo(2)` (Scores)"],
-      "done": "Started game shows LIVE on student Home" },
-
-    { "day": 15, "date": "2026-12-22", "member": "sobirjon", "title": "Demo data seed + coordinator accounts",
-      "tasks": ["Debug-only seed button or script that fills Firestore with demo games, teams, questions", "Create 2 coordinator test accounts (role set in Firestore)", "Write demo test-account logins in README (test accounts only)"],
-      "done": "A fresh Firebase project can be filled with demo data in one step" },
-    { "day": 15, "date": "2026-12-22", "member": "muzaffar", "title": "Firebase test: Auth & Team on 2 devices",
-      "tasks": ["Sign up 3 accounts, create team, invite, accept on another device", "Fix the bugs you find; file others as issues"],
-      "done": "Team invite works across devices" },
-    { "day": 15, "date": "2026-12-22", "member": "shamsiddin", "title": "App icon + splash screen",
-      "tasks": ["Design the icon", "`flutter_launcher_icons` + `flutter_native_splash`", "Send the icon to Sobirjon for the release build"],
-      "done": "Icon and splash visible on a device" },
-    { "day": 15, "date": "2026-12-22", "member": "farrux", "title": "Test pass #1: coordinator flow",
-      "tasks": ["Run the coordinator cases in TEST_PLAN.md", "File `bug` issues; update results"],
-      "done": "Results table updated; bugs filed" },
-    { "day": 15, "date": "2026-12-22", "member": "aslbek", "title": "Rounds: switch current round",
-      "tasks": ["Round chips in Scores set `currentRound`", "Students see \"Round 3 of 6\" update live"],
-      "done": "Round change visible on student phone" },
-
-    { "day": 16, "date": "2026-12-23", "member": "sobirjon", "title": "Integration bug sweep #1",
-      "tasks": ["Fix open bugs in core / providers / Firebase", "Run both flows on an emulator"],
-      "done": "No open core bugs older than 1 day" },
-    { "day": 16, "date": "2026-12-23", "member": "muzaffar", "title": "Widget tests: Auth form",
-      "tasks": ["Validators show errors", "Toggle shows sign-up fields", "Submit disabled while loading"],
-      "done": "`flutter test` passes" },
-    { "day": 16, "date": "2026-12-23", "member": "shamsiddin", "title": "Design pass: Auth, Team, Profile",
-      "tasks": ["Compare with wireframes and the theme", "Open small issues / PRs for spacing and colors with Muzaffarbek"],
-      "done": "Screens look consistent" },
-    { "day": 16, "date": "2026-12-23", "member": "farrux", "title": "Usability test with club members",
-      "tasks": ["3–5 Zakovat players try tasks: register, find own rank, find a past question", "Notes in `docs/USABILITY.md`", "Top 5 findings as issues"],
-      "done": "Usability notes committed; issues opened" },
-    { "day": 16, "date": "2026-12-23", "member": "aslbek", "title": "End game flow",
-      "tasks": ["End Game → AlertDialog → status finished", "Questions become visible in Past Questions; game moves to Finished tab"],
-      "done": "Finished game shows final results to students" },
-
-    { "day": 17, "date": "2026-12-24", "member": "sobirjon", "title": "Unit tests + CI",
-      "tasks": ["Tests for teams / games / questions notifiers using the mock", "GitHub Action: `flutter analyze` + `flutter test` on every PR"],
-      "done": "CI runs on PRs and is green" },
-    { "day": 17, "date": "2026-12-24", "member": "muzaffar", "title": "Student flow end-to-end (steps 1–4)",
-      "tasks": ["Sign up → create team → register for a game on a real phone", "Fix own bugs; file the rest"],
-      "done": "Steps 1–4 work without errors" },
-    { "day": 17, "date": "2026-12-24", "member": "shamsiddin", "title": "Design pass: Game Page, Past Questions",
-      "tasks": ["Review with Farrux; small issues / PRs"],
-      "done": "Screens look consistent" },
-    { "day": 17, "date": "2026-12-24", "member": "farrux", "title": "Fix findings on my screens",
-      "tasks": ["Fix usability and bug issues on Game Page and Past Questions"],
-      "done": "My open issues closed" },
-    { "day": 17, "date": "2026-12-24", "member": "aslbek", "title": "Coordinator E2E on 2 phones",
-      "tasks": ["Create → students register → add questions → start → score → end", "Student phone sees the live leaderboard", "File bugs"],
-      "done": "Full coordinator flow works" },
-
-    { "day": 18, "date": "2026-12-25", "member": "sobirjon", "title": "Error handling + offline behaviour",
-      "tasks": ["Firestore offline persistence", "Retry SnackBars; no crash with network off", "Timeouts on auth calls"],
-      "done": "App survives airplane mode" },
-    { "day": 18, "date": "2026-12-25", "member": "muzaffar", "title": "Design pass on Auth / Team / Profile",
-      "tasks": ["Apply Shamsiddin's feedback", "Text scale 1.3: no overflow"],
-      "done": "Design issues closed" },
-    { "day": 18, "date": "2026-12-25", "member": "shamsiddin", "title": "Design pass: Dashboard, Game Control",
-      "tasks": ["Review with Aslbek; small issues / PRs"],
-      "done": "Screens look consistent" },
-    { "day": 18, "date": "2026-12-25", "member": "farrux", "title": "Widget tests: leaderboard",
-      "tasks": ["Sorting, own-team highlight, medals when finished"],
-      "done": "`flutter test` passes" },
-    { "day": 18, "date": "2026-12-25", "member": "aslbek", "title": "Widget tests: Scores tab",
-      "tasks": ["+ / − updates total, undo, typed-score validation"],
-      "done": "`flutter test` passes" },
-
-    { "day": 19, "date": "2026-12-26", "member": "sobirjon", "title": "Firestore indexes + performance",
-      "tasks": ["Composite indexes in `firestore.indexes.json`", "Limit listeners; check leaderboard rebuilds in DevTools"],
-      "done": "No index errors; smooth leaderboard" },
-    { "day": 19, "date": "2026-12-26", "member": "muzaffar", "title": "Accessibility",
-      "tasks": ["Semantics labels on icon buttons", "Tap targets ≥ 48dp; contrast check on my screens"],
-      "done": "My screens pass a TalkBack quick check" },
-    { "day": 19, "date": "2026-12-26", "member": "shamsiddin", "title": "Widget tests: GameCard + StatusChip",
-      "tasks": ["Chip variants; spots-left text; full game"],
-      "done": "`flutter test` passes" },
-    { "day": 19, "date": "2026-12-26", "member": "farrux", "title": "Performance check on a real phone",
-      "tasks": ["20 teams × 10 rounds leaderboard; long question list", "DevTools: no jank; fix what you find"],
-      "done": "Smooth scrolling on a mid-range phone" },
-    { "day": 19, "date": "2026-12-26", "member": "aslbek", "title": "README",
-      "tasks": ["About, features, tech stack (Flutter, Riverpod, Firebase)", "Setup steps, test accounts, screenshots section", "Team and roles"],
-      "done": "A new person can run the app from the README" },
-
-    { "day": 20, "date": "2026-12-27", "member": "sobirjon", "title": "Code review sweep + main health",
-      "tasks": ["Review / merge pending PRs, resolve conflicts", "`flutter analyze` with zero warnings"],
-      "done": "No open PRs older than 1 day; analyze clean" },
-    { "day": 20, "date": "2026-12-27", "member": "muzaffar", "title": "Fix QA bugs (auth / team / profile)",
-      "tasks": ["Fix every open bug issue on my screens"],
-      "done": "No open bugs on my screens" },
-    { "day": 20, "date": "2026-12-27", "member": "shamsiddin", "title": "Fix QA bugs (home / details / widgets)",
-      "tasks": ["Fix every open bug issue on my screens and widgets"],
-      "done": "No open bugs on my screens" },
-    { "day": 20, "date": "2026-12-27", "member": "farrux", "title": "Regression pass",
-      "tasks": ["Re-run every failed test case", "Close fixed bugs; reopen if still broken"],
-      "done": "TEST_PLAN.md results updated" },
-    { "day": 20, "date": "2026-12-27", "member": "aslbek", "title": "Fix QA bugs (dashboard / game control)",
-      "tasks": ["Fix every open bug issue on my screens"],
-      "done": "No open bugs on my screens" },
-
-    { "day": 21, "date": "2026-12-28", "member": "sobirjon", "title": "Release config",
-      "tasks": ["App name \"Zakovat Club\", icon from Shamsiddin, version 1.0.0", "Android release signing", "Build the release APK; install on 2 phones"],
-      "done": "Release APK installs and runs" },
-    { "day": 21, "date": "2026-12-28", "member": "muzaffar", "title": "Bug fixes on the release build",
-      "tasks": ["Test the release APK on your own phone; fix issues in your area"],
-      "done": "Auth / Team / Profile OK in release mode" },
-    { "day": 21, "date": "2026-12-28", "member": "shamsiddin", "title": "Small screens + text scale",
-      "tasks": ["Test 360dp width and text scale 1.3 on all my screens; fix overflows"],
-      "done": "No overflow stripes anywhere in my screens" },
-    { "day": 21, "date": "2026-12-28", "member": "farrux", "title": "Bug triage before the freeze",
-      "tasks": ["List remaining bugs; label `blocker` or minor", "Agree with Sobirjon what gets fixed before Dec 31"],
-      "done": "Every open bug has a decision" },
-    { "day": 21, "date": "2026-12-28", "member": "aslbek", "title": "Final report draft",
-      "tasks": ["`docs/FINAL_REPORT.md`: problem recap, what we built, architecture, Firebase, testing, who did what, AI use", "Ask every member for their section"],
-      "done": "Draft with all sections committed" },
-
-    { "day": 22, "date": "2026-12-29", "member": "sobirjon", "title": "Code freeze: v1.0.0-rc1",
-      "tasks": ["Tag `v1.0.0-rc1`; GitHub pre-release with the APK", "From now on only bug fixes are merged"],
-      "done": "rc1 APK downloadable from Releases" },
-    { "day": 22, "date": "2026-12-29", "member": "muzaffar", "title": "Demo script: student flow",
-      "tasks": ["`docs/DEMO.md`: exact steps and test accounts for the student part", "Rehearse once"],
-      "done": "Script committed" },
-    { "day": 22, "date": "2026-12-29", "member": "shamsiddin", "title": "Screenshots of all screens",
-      "tasks": ["Release build + demo data", "`docs/screenshots/*.png` for all 8 screens; add to README"],
-      "done": "README shows screenshots" },
-    { "day": 22, "date": "2026-12-29", "member": "farrux", "title": "Full test pass on rc1",
-      "tasks": ["Run the whole TEST_PLAN on the rc1 APK on real phone(s)", "File blockers immediately"],
-      "done": "Pass/fail for every case recorded" },
-    { "day": 22, "date": "2026-12-29", "member": "aslbek", "title": "Final slides",
-      "tasks": ["Slides using Shamsiddin's design", "Assign each member's part"],
-      "done": "Slides ready for rehearsal" },
-
-    { "day": 23, "date": "2026-12-30", "member": "sobirjon", "title": "Fix release blockers",
-      "tasks": ["Fix blockers from Farrux's rc1 test pass", "Build rc2 if needed"],
-      "done": "No open blockers" },
-    { "day": 23, "date": "2026-12-30", "member": "muzaffar", "title": "Fix rc1 bugs (auth / team)",
-      "tasks": ["Fix any blocker in your area"],
-      "done": "No blockers in your area" },
-    { "day": 23, "date": "2026-12-30", "member": "shamsiddin", "title": "Final slides design",
-      "tasks": ["Slide template and visuals with Aslbek"],
-      "done": "Slides styled" },
-    { "day": 23, "date": "2026-12-30", "member": "farrux", "title": "Testing section for the report",
-      "tasks": ["Summarize test and usability results for FINAL_REPORT.md"],
-      "done": "Section handed to Aslbek" },
-    { "day": 23, "date": "2026-12-30", "member": "aslbek", "title": "Demo video",
-      "tasks": ["Record a 3–4 min demo of both flows on the release APK (two phones for the live leaderboard)"],
-      "done": "Video linked in README" },
-
-    { "day": 24, "date": "2026-12-31", "member": "sobirjon", "title": "Release v1.0.0",
-      "tasks": ["Tag `v1.0.0`; GitHub Release with APK and notes", "Lock Firestore rules (no test mode)"],
-      "done": "v1.0.0 published" },
-    { "day": 24, "date": "2026-12-31", "member": "muzaffar", "title": "Final check + presentation part",
-      "tasks": ["Verify your flows on the v1.0.0 APK", "Prepare your slides part (user flow)"],
-      "done": "Ready to present" },
-    { "day": 24, "date": "2026-12-31", "member": "shamsiddin", "title": "Final check + presentation part",
-      "tasks": ["Verify your screens on the v1.0.0 APK", "Prepare your slides part (design)"],
-      "done": "Ready to present" },
-    { "day": 24, "date": "2026-12-31", "member": "farrux", "title": "Verify v1.0.0 + presentation part",
-      "tasks": ["Smoke test the final APK", "Prepare your slides part (evidence + testing)"],
-      "done": "Ready to present" },
-    { "day": 24, "date": "2026-12-31", "member": "aslbek", "title": "Submission",
-      "tasks": ["Submit final report, slides, APK link and repo link", "Check that every member can explain the whole app"],
-      "done": "Submitted 🎉" }
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "member": "sobirjon",
+      "title": "Project skeleton: Flutter app, folders, packages, routes",
+      "tasks": [
+        "`flutter create --org uz.nuu zakovat_club` in the repo root (Android + iOS)",
+        "Add `flutter_riverpod` and `intl` to pubspec",
+        "Create folders `lib/models`, `lib/data`, `lib/providers`, `lib/screens`, `lib/widgets`, `lib/theme`",
+        "`lib/app.dart`: ProviderScope + MaterialApp + `onGenerateRoute` with all routes from docs/PLAN.md, each pointing to a placeholder screen in its owner's folder",
+        "Merge to `main` **before 12:00** and tell the team: everyone else is waiting on this PR"
+      ],
+      "done": "`flutter run` opens the placeholder Auth screen and every route name opens its placeholder screen"
+    },
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "member": "muzaffar",
+      "title": "Auth screen layout: Log in / Sign up toggle",
+      "tasks": [
+        "Start after Sobirjon's skeleton PR is merged (pull `main`)",
+        "`screens/auth/auth_screen.dart`: SegmentedButton (Log in | Sign up) toggled with setState",
+        "Form with `GlobalKey<FormState>` inside SingleChildScrollView",
+        "Log-in fields: student ID, password with show/hide; dispose controllers"
+      ],
+      "done": "Toggle switches modes and the keyboard never causes an overflow"
+    },
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "member": "shamsiddin",
+      "title": "App theme (colors, typography, component themes)",
+      "tasks": [
+        "`lib/theme/app_theme.dart`: Material 3 ColorScheme from a seed color, text theme",
+        "Card, button, chip and input decoration themes; spacing constants (`AppSpacing`)",
+        "Apply the theme in `app.dart` (small PR, coordinate with Sobirjon)"
+      ],
+      "done": "Placeholder screens use the new theme"
+    },
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "member": "farrux",
+      "title": "Test plan from the user flows",
+      "tasks": [
+        "Create `docs/TEST_PLAN.md`",
+        "Test cases for the student flow (6 steps) and coordinator flow (6 steps) from the midterm doc",
+        "Edge cases: game full, no team yet, deadline passed, not captain, undo score, end game",
+        "Columns: ID, steps, expected result, status"
+      ],
+      "done": "At least 25 test cases committed"
+    },
+    {
+      "day": 1,
+      "date": "2026-12-08",
+      "member": "aslbek",
+      "title": "Dashboard layout: Upcoming / Live / Finished tabs",
+      "tasks": [
+        "Start after Sobirjon's skeleton PR is merged",
+        "`screens/dashboard/dashboard_screen.dart`: AppBar, TabBar with 3 tabs, TabBarView",
+        "Each tab: ListView.builder with a few hard-coded games for now",
+        "FAB placeholder (opens the Create Game form later)"
+      ],
+      "done": "Dashboard route shows 3 working tabs"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-09",
+      "member": "sobirjon",
+      "title": "Data models and enums",
+      "tasks": [
+        "`enum Role { student, coordinator }`, `enum GameStatus { upcoming, live, finished }`",
+        "AppUser, Team, Game, Question with final fields and `copyWith`",
+        "`toMap` / `fromMap` on every model (Firestore-ready)",
+        "Game getters: `spotsLeft`, `isFull`, `totalFor(teamId)`, `isRegistrationOpen`",
+        "Unit tests for the getters"
+      ],
+      "done": "`flutter test` passes; models match docs/PLAN.md"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-09",
+      "member": "muzaffar",
+      "title": "Sign-up fields",
+      "tasks": [
+        "Fields: full name, faculty (DropdownButtonFormField with NUU faculties), student ID, contact, password",
+        "Contact type (phone / Telegram) chooses which field shows, using collection-if",
+        "Test on a small screen: no overflow"
+      ],
+      "done": "Sign-up mode shows all fields; log-in mode only shows ID + password"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-09",
+      "member": "shamsiddin",
+      "title": "Shared widgets: StatusChip + InfoRow",
+      "tasks": [
+        "`lib/widgets/status_chip.dart`: variants Registered (green), LIVE (red), Full, Closed, Finished",
+        "`lib/widgets/info_row.dart`: Icon + label + value in a Row",
+        "Dartdoc comment with a usage example on each widget"
+      ],
+      "done": "Widgets are in `main` and other members can import them"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-09",
+      "member": "farrux",
+      "title": "Game Page layout: header",
+      "tasks": [
+        "`screens/game_page/game_page.dart`",
+        "Header: game title, StatusChip, \"Round 3 of 6\"",
+        "Use hard-coded data for now"
+      ],
+      "done": "Game Page route shows the header"
+    },
+    {
+      "day": 2,
+      "date": "2026-12-09",
+      "member": "aslbek",
+      "title": "Coordinator game list items",
+      "tasks": [
+        "Game tile for the Dashboard: title, date, place, registrations \"12/20\", status",
+        "Reuse Shamsiddin's widgets where possible",
+        "Empty state text per tab (\"No live games\")"
+      ],
+      "done": "All 3 tabs show tiles or an empty state"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-10",
+      "member": "sobirjon",
+      "title": "Repository interfaces + MockRepository with seed data",
+      "tasks": [
+        "Abstract `AuthRepository`, `TeamRepository`, `GameRepository`, `QuestionRepository` in `lib/data/`",
+        "Methods return Future / Stream so Firebase can replace them later",
+        "Mock implementations (in memory)",
+        "Seed: 2 coordinators, 20 students, 5 teams, 6 games (2 upcoming, 1 live, 3 finished), 30 questions"
+      ],
+      "done": "Mock repositories return seed data; interfaces documented"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-10",
+      "member": "muzaffar",
+      "title": "Validators + unit tests",
+      "tasks": [
+        "`lib/screens/auth/validators.dart`: student ID (6 digits), password ≥ 6, phone `+998XXXXXXXXX`, Telegram `@username` (5–32 chars), name required",
+        "Hook validators into the Auth form",
+        "Unit tests for each validator (valid + invalid cases)"
+      ],
+      "done": "Invalid input shows an error under the field; tests pass"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-10",
+      "member": "shamsiddin",
+      "title": "GameCard widget",
+      "tasks": [
+        "`lib/widgets/game_card.dart`: title, date/time (intl DateFormat), place, \"8 spots left\", status chips",
+        "`onTap` callback, optional trailing widget",
+        "Used by Home and the Dashboard"
+      ],
+      "done": "GameCard looks right with upcoming, live, full and finished games"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-10",
+      "member": "farrux",
+      "title": "Leaderboard row widget",
+      "tasks": [
+        "Row: rank, team name (Expanded), per-round scores, total",
+        "Header row with round numbers",
+        "ListView.builder with `ValueKey(team.id)` on each row"
+      ],
+      "done": "Leaderboard renders 10 hard-coded teams × 6 rounds without overflow"
+    },
+    {
+      "day": 3,
+      "date": "2026-12-10",
+      "member": "aslbek",
+      "title": "Game Control scaffold",
+      "tasks": [
+        "`screens/game_control/game_control_screen.dart`",
+        "AppBar with the game title and a PopupMenuButton (Edit / Delete, no actions yet)",
+        "TabBar: Teams / Questions / Scores, with a TabController"
+      ],
+      "done": "Game Control route shows 3 tabs"
+    },
+    {
+      "day": 4,
+      "date": "2026-12-11",
+      "member": "sobirjon",
+      "title": "Providers: auth, teams, games, questions (public API)",
+      "tasks": [
+        "`authProvider`, `teamsProvider`, `gamesProvider`, `questionsProvider` with the method names in docs/PLAN.md (API contract)",
+        "Methods can be thin, but every name and signature must exist",
+        "Dartdoc on every public method",
+        "Tell the team when it's merged: from now on screens call these providers"
+      ],
+      "done": "All provider methods from the contract exist and work against the mock"
+    },
+    {
+      "day": 4,
+      "date": "2026-12-11",
+      "member": "muzaffar",
+      "title": "Team screen layout: no-team state + create form",
+      "tasks": [
+        "`screens/team/team_screen.dart`",
+        "No-team state: short explanation + Create Team form",
+        "Form: team name, student ID field + Add button"
+      ],
+      "done": "Team route shows the create form"
+    },
+    {
+      "day": 4,
+      "date": "2026-12-11",
+      "member": "shamsiddin",
+      "title": "EmptyState, LoadingView, ErrorView widgets",
+      "tasks": [
+        "`lib/widgets/state_views.dart`: EmptyState (icon + message), LoadingView, ErrorView (message + Retry button)",
+        "Post a message to the team: everyone uses these for loading/error/empty"
+      ],
+      "done": "Widgets merged and documented"
+    },
+    {
+      "day": 4,
+      "date": "2026-12-11",
+      "member": "farrux",
+      "title": "Past Questions layout",
+      "tasks": [
+        "`screens/past_questions/past_questions_screen.dart`",
+        "Questions grouped by game, then by round",
+        "ExpansionTile: question visible, tap to reveal the answer",
+        "Hard-coded data for now"
+      ],
+      "done": "Route shows grouped questions; answers are hidden until tapped"
+    },
+    {
+      "day": 4,
+      "date": "2026-12-11",
+      "member": "aslbek",
+      "title": "Teams tab layout",
+      "tasks": [
+        "ExpansionTile per registered team with its members",
+        "Header with count \"12/20 teams\"",
+        "Remove icon per team (no action yet)"
+      ],
+      "done": "Teams tab renders hard-coded teams"
+    },
+    {
+      "day": 5,
+      "date": "2026-12-12",
+      "member": "sobirjon",
+      "title": "Derived providers + business rules",
+      "tasks": [
+        "`myTeamProvider`, `leaderboardProvider(gameId)` (sum round scores, sort desc, ties by name)",
+        "Rules inside notifiers: only the captain registers, game full, deadline passed, already registered, user already in a team",
+        "Unit tests for the leaderboard and register rules"
+      ],
+      "done": "Tests pass; rule violations throw clear error messages that screens can show"
+    },
+    {
+      "day": 5,
+      "date": "2026-12-12",
+      "member": "muzaffar",
+      "title": "Add teammates as chips",
+      "tasks": [
+        "IDs being added are kept in setState and shown as Chips in a Wrap, with delete",
+        "Local checks: no duplicates, not yourself, max team size 6"
+      ],
+      "done": "Adding/removing IDs works with error messages"
+    },
+    {
+      "day": 5,
+      "date": "2026-12-12",
+      "member": "shamsiddin",
+      "title": "Home screen layout",
+      "tasks": [
+        "`screens/home/home_screen.dart`",
+        "AppBar: title + Past Questions and Profile actions",
+        "ListView.builder of GameCards with seed data; EmptyState when the list is empty"
+      ],
+      "done": "Home shows game cards"
+    },
+    {
+      "day": 5,
+      "date": "2026-12-12",
+      "member": "farrux",
+      "title": "Past Questions filters UI",
+      "tasks": [
+        "DropdownButton to pick a game",
+        "Date range via showDateRangePicker",
+        "Search TextField; filter state in setState; Clear filters button"
+      ],
+      "done": "Filter controls visible and hold their state (logic comes later)"
+    },
+    {
+      "day": 5,
+      "date": "2026-12-12",
+      "member": "aslbek",
+      "title": "Questions tab layout",
+      "tasks": [
+        "Round ChoiceChips (1..roundCount)",
+        "List of question + answer for the selected round",
+        "FAB for adding a question (no action yet)"
+      ],
+      "done": "Switching rounds changes the list"
+    },
+    {
+      "day": 6,
+      "date": "2026-12-13",
+      "member": "sobirjon",
+      "title": "Firebase project setup",
+      "tasks": [
+        "Create the Firebase project; add all 5 members",
+        "Enable Email/Password auth and Firestore (test mode for now)",
+        "`flutterfire configure` for Android; `firebase_core` init in `main.dart`",
+        "Write the setup steps in README → Setup"
+      ],
+      "done": "App starts with Firebase initialized; any member can follow the README to run it"
+    },
+    {
+      "day": 6,
+      "date": "2026-12-13",
+      "member": "muzaffar",
+      "title": "Team members list + invite card UI",
+      "tasks": [
+        "Team view: team name, captain badge, members with Accepted / Pending",
+        "Invite card for invited users: team name, captain, Accept / Decline buttons",
+        "Use mock data"
+      ],
+      "done": "Both states (has team / has invite) render correctly"
+    },
+    {
+      "day": 6,
+      "date": "2026-12-13",
+      "member": "shamsiddin",
+      "title": "Game Details layout",
+      "tasks": [
+        "`screens/game_details/game_details_screen.dart`",
+        "InfoRows: time, place, registration deadline; rules text",
+        "LinearProgressIndicator \"12/20 teams\"; list of registered teams",
+        "Bottom ElevatedButton \"Register\""
+      ],
+      "done": "Game Details matches the wireframe"
+    },
+    {
+      "day": 6,
+      "date": "2026-12-13",
+      "member": "farrux",
+      "title": "Final leaderboard UI",
+      "tasks": [
+        "When the game is finished: \"Final results\" banner",
+        "Medals 🥇🥈🥉 for the top 3",
+        "Button \"Practise these questions\" (navigation later)"
+      ],
+      "done": "Finished state looks different from live state"
+    },
+    {
+      "day": 6,
+      "date": "2026-12-13",
+      "member": "aslbek",
+      "title": "Scores tab layout",
+      "tasks": [
+        "Round selector at the top",
+        "Row per team: name, − score +, total",
+        "Undo button; Start / End game button area"
+      ],
+      "done": "Scores tab matches the Game Control wireframe"
+    },
+    {
+      "day": 7,
+      "date": "2026-12-14",
+      "member": "sobirjon",
+      "title": "Business rules + Create/Edit Game sheet",
+      "tasks": [
+        "Review and merge waiting PRs first (#36, #42 from Muzaffarbek)",
+        "Finish #31: captain-only register, game full, deadline passed, already registered, user already in a team; unit tests",
+        "`GameFormSheet`: title, place, rules, date + time pickers, deadline, team limit, rounds; edit mode prefilled",
+        "Validation: all required, limit 2–50, rounds 1–10, start in the future, deadline before start; `create()` / `update()` then `pop(true)`",
+        "Firebase (#37) is now a stretch goal: only after everything else works"
+      ],
+      "done": "Rules tested; Aslbek can open the sheet from the Dashboard"
+    },
+    {
+      "day": 7,
+      "date": "2026-12-14",
+      "member": "muzaffar",
+      "title": "Team: captain actions + leave team",
+      "tasks": [
+        "Captain: remove a member (AlertDialog), invite more players until 6",
+        "Member: Leave team with confirm dialog",
+        "Provider errors (no such student ID, already in a team) shown under the field"
+      ],
+      "done": "Captain and members can manage the team end to end"
+    },
+    {
+      "day": 7,
+      "date": "2026-12-14",
+      "member": "shamsiddin",
+      "title": "Home screen wired to providers",
+      "tasks": [
+        "Use `WfTheme` like the other screens (no separate app theme needed now)",
+        "GameCard: title, date/time (intl), place, \"8 spots left\", LIVE / REGISTERED / FULL badges (`WfBadge`)",
+        "`ref.watch(gamesProvider)`: live first, then upcoming by start time; Registered badge from `myTeamProvider`",
+        "Loading / error / empty states",
+        "Tap: upcoming → `/game-details`, live or finished → `/game`; AppBar actions → `/past-questions`, `/profile`"
+      ],
+      "done": "Logging in as 240101 shows real games on Home"
+    },
+    {
+      "day": 7,
+      "date": "2026-12-14",
+      "member": "farrux",
+      "title": "Game Page wired to leaderboardProvider",
+      "tasks": [
+        "Get #29 and #30 merged (ping Aslbek)",
+        "`gameId` from route args; `ref.watch(leaderboardProvider(gameId))`; \"Round X of Y\"",
+        "Own team highlighted (`myTeamProvider`); `ValueKey(team.id)` on rows",
+        "Finished game: \"Final results\" + medals for top 3 + \"Practise these questions\" button"
+      ],
+      "done": "Live seed game shows the real leaderboard; finished game shows final results"
+    },
+    {
+      "day": 7,
+      "date": "2026-12-14",
+      "member": "aslbek",
+      "title": "Dashboard + Teams tab wired",
+      "tasks": [
+        "Review and merge Farrux's #29 and #30 first",
+        "Dashboard tabs filtered by status from `gamesProvider`; tap → `/game-control` with gameId",
+        "Teams tab: registered teams with members; remove team → AlertDialog → `removeTeam`",
+        "Close your finished layout issues (#22, #28, #35, #41) with a link to the PR"
+      ],
+      "done": "Coordinator 100001 sees real games and teams"
+    },
+    {
+      "day": 8,
+      "date": "2026-12-15",
+      "member": "sobirjon",
+      "title": "Live game rules + undo, with tests",
+      "tasks": [
+        "`startGame` / `setRound` / `endGame` / `updateScore` / `undo` work and are unit tested",
+        "Ending a game makes its questions visible to students",
+        "Help Aslbek plug `GameFormSheet` into the FAB and the Edit menu",
+        "Merge PRs from yesterday the same day"
+      ],
+      "done": "Full game lifecycle works on the mock"
+    },
+    {
+      "day": 8,
+      "date": "2026-12-15",
+      "member": "muzaffar",
+      "title": "Profile screen + logout",
+      "tasks": [
+        "`/profile`: name, faculty, student ID, contact, team (tap → `/team`)",
+        "Edit contact with the same validators",
+        "Log out → `/auth` with `pushNamedAndRemoveUntil`",
+        "Widget tests"
+      ],
+      "done": "Profile shows real data; logout works"
+    },
+    {
+      "day": 8,
+      "date": "2026-12-15",
+      "member": "shamsiddin",
+      "title": "Game Details + Confirm sheet + register",
+      "tasks": [
+        "Info rows (time, place, deadline), rules, \"12/20 teams\" progress, registered teams",
+        "Register → bottom sheet with team + members → `pop(true)` → `gamesProvider.register` → SnackBar",
+        "Button states: Full, Registration closed, Only the captain can register, Registered ✓"
+      ],
+      "done": "Captain 240101 can register for an upcoming game"
+    },
+    {
+      "day": 8,
+      "date": "2026-12-15",
+      "member": "farrux",
+      "title": "Past Questions wired + filters",
+      "tasks": [
+        "Only finished games, grouped by game and round, tap to reveal answer",
+        "Filter by game, date range and text search (they combine); unit test the filter",
+        "Optional `gameId` argument pre-selects the game; Game Page \"Practise\" button uses it",
+        "Loading / error / empty states"
+      ],
+      "done": "Students can search and filter past questions"
+    },
+    {
+      "day": 8,
+      "date": "2026-12-15",
+      "member": "aslbek",
+      "title": "Questions tab + Scores tab wired",
+      "tasks": [
+        "Add question sheet (round, question, answer required) → `addQuestion`; swipe to delete",
+        "+ / − per team → `updateScore`; tap score to type it (whole number ≥ 0)",
+        "Undo button wired, disabled when nothing to undo"
+      ],
+      "done": "Scores change and the student Game Page re-sorts"
+    },
+    {
+      "day": 9,
+      "date": "2026-12-16",
+      "member": "sobirjon",
+      "title": "CI + integration + demo data",
+      "tasks": [
+        "GitHub Action: `flutter analyze` + `flutter test` on every PR",
+        "Click through both flows on a phone; fix core bugs; nudge owners on theirs",
+        "Make the seed data good for a demo (one upcoming game with open spots, one live, finished ones with questions)"
+      ],
+      "done": "CI green on main; both flows reachable"
+    },
+    {
+      "day": 9,
+      "date": "2026-12-16",
+      "member": "muzaffar",
+      "title": "Registration ↔ Team flow + polish",
+      "tasks": [
+        "With Shamsiddin: Register with no team → `/team` with `fromRegistration` → popped team reopens the confirm sheet",
+        "Loading / disabled states everywhere in Auth, Team, Profile",
+        "Text scale 1.3 and small screens: no overflow"
+      ],
+      "done": "A new user can sign up, make a team and register in one go"
+    },
+    {
+      "day": 9,
+      "date": "2026-12-16",
+      "member": "shamsiddin",
+      "title": "No-team edge case + Home filters + app icon",
+      "tasks": [
+        "No team → dialog → `/team` → reopen confirm sheet (pair with Muzaffarbek)",
+        "Home ChoiceChips: All / Upcoming / Live / Finished",
+        "App icon (`flutter_launcher_icons`), send it to Sobirjon"
+      ],
+      "done": "Edge cases work; app has an icon"
+    },
+    {
+      "day": 9,
+      "date": "2026-12-16",
+      "member": "farrux",
+      "title": "Test pass #1: student flow",
+      "tasks": [
+        "Run the student cases in TEST_PLAN.md on the current main",
+        "Open a `bug` issue per failure with the owner's label",
+        "Fix your own bugs"
+      ],
+      "done": "Results recorded; bugs filed"
+    },
+    {
+      "day": 9,
+      "date": "2026-12-16",
+      "member": "aslbek",
+      "title": "Start / rounds / end game + Edit / Delete",
+      "tasks": [
+        "Start Game → confirm → live, round 1 → Scores tab",
+        "Round chips set the current round",
+        "End Game → AlertDialog → finished, questions published",
+        "FAB opens `GameFormSheet`; menu: Edit (upcoming), Delete (not live)"
+      ],
+      "done": "A coordinator can run a whole game"
+    },
+    {
+      "day": 10,
+      "date": "2026-12-17",
+      "member": "sobirjon",
+      "title": "Integration bug sweep + release config",
+      "tasks": [
+        "Fix every open core bug; review and merge all PRs the same day",
+        "App name \"Zakovat Club\", icon, version 1.0.0, Android release build works",
+        "Firebase only if everything above is done (stretch)"
+      ],
+      "done": "Release APK installs on a phone"
+    },
+    {
+      "day": 10,
+      "date": "2026-12-17",
+      "member": "muzaffar",
+      "title": "Student flow end to end + fix bugs",
+      "tasks": [
+        "On a phone: sign up → team → register → follow the live game → past questions",
+        "Fix bugs in Auth / Team / Profile; file the rest"
+      ],
+      "done": "Student flow works without errors"
+    },
+    {
+      "day": 10,
+      "date": "2026-12-17",
+      "member": "shamsiddin",
+      "title": "Design pass on all screens",
+      "tasks": [
+        "Check every screen against the wireframes: spacing, badges, empty states",
+        "Small fixes in your screens; issues for the others"
+      ],
+      "done": "App looks consistent"
+    },
+    {
+      "day": 10,
+      "date": "2026-12-17",
+      "member": "farrux",
+      "title": "Test pass #2: coordinator flow + regression",
+      "tasks": [
+        "Run the coordinator cases; re-run yesterday's failures",
+        "File bugs; close fixed ones"
+      ],
+      "done": "TEST_PLAN.md results up to date"
+    },
+    {
+      "day": 10,
+      "date": "2026-12-17",
+      "member": "aslbek",
+      "title": "Coordinator flow end to end + README",
+      "tasks": [
+        "Create → students register → questions → start → score → end on a phone; fix your bugs",
+        "README: about, features, how to run, test logins, team and roles"
+      ],
+      "done": "Coordinator flow works; README complete"
+    },
+    {
+      "day": 11,
+      "date": "2026-12-18",
+      "member": "sobirjon",
+      "title": "Release v1.0.0",
+      "tasks": [
+        "Last merges by 16:00, then feature freeze",
+        "Tag `v1.0.0`, GitHub Release with the APK and notes"
+      ],
+      "done": "APK downloadable from Releases"
+    },
+    {
+      "day": 11,
+      "date": "2026-12-18",
+      "member": "muzaffar",
+      "title": "Demo script + last fixes",
+      "tasks": [
+        "`docs/DEMO.md`: exact steps and test logins for the demo (student + coordinator)",
+        "Fix any blocker in your area before the freeze"
+      ],
+      "done": "Anyone can run the demo from the script"
+    },
+    {
+      "day": 11,
+      "date": "2026-12-18",
+      "member": "shamsiddin",
+      "title": "Screenshots + slide visuals",
+      "tasks": [
+        "`docs/screenshots/` for all 8 screens from the release build; add to README",
+        "Visuals for the final slides"
+      ],
+      "done": "README shows screenshots"
+    },
+    {
+      "day": 11,
+      "date": "2026-12-18",
+      "member": "farrux",
+      "title": "Full test pass on the release APK",
+      "tasks": [
+        "Run the whole TEST_PLAN on the v1.0.0 APK on a real phone",
+        "Testing section for the final report"
+      ],
+      "done": "Pass / fail recorded for every case"
+    },
+    {
+      "day": 11,
+      "date": "2026-12-18",
+      "member": "aslbek",
+      "title": "Final report + slides",
+      "tasks": [
+        "`docs/FINAL_REPORT.md`: problem, what we built, architecture, testing, who did what",
+        "Slides with every member's part; submit if the deadline is Friday"
+      ],
+      "done": "Report and slides ready to submit"
+    },
+    {
+      "day": 12,
+      "date": "2026-12-19",
+      "member": "sobirjon",
+      "title": "Buffer: blockers, then Firebase stretch",
+      "tasks": [
+        "Fix anything Farrux found on the APK",
+        "If the deadline allows and main is green: Firebase Auth + Firestore behind the same repositories"
+      ],
+      "done": "No open blockers"
+    },
+    {
+      "day": 12,
+      "date": "2026-12-19",
+      "member": "muzaffar",
+      "title": "Buffer: polish Auth / Team / Profile",
+      "tasks": [
+        "Fix leftover bugs and small UI issues",
+        "Rehearse the demo once with the team"
+      ],
+      "done": "Demo rehearsed"
+    },
+    {
+      "day": 12,
+      "date": "2026-12-19",
+      "member": "shamsiddin",
+      "title": "Buffer: UI polish",
+      "tasks": [
+        "Fix leftover design issues on Home / Game Details"
+      ],
+      "done": "No open design issues in your area"
+    },
+    {
+      "day": 12,
+      "date": "2026-12-19",
+      "member": "farrux",
+      "title": "Buffer: quick usability test",
+      "tasks": [
+        "3 club members try: register, find own rank, find a past question",
+        "Notes in `docs/USABILITY.md`; top findings as issues"
+      ],
+      "done": "Findings recorded"
+    },
+    {
+      "day": 12,
+      "date": "2026-12-19",
+      "member": "aslbek",
+      "title": "Buffer: demo video",
+      "tasks": [
+        "Record a 3–4 min demo of both flows on the release APK",
+        "Link it in README"
+      ],
+      "done": "Video linked"
+    },
+    {
+      "day": 13,
+      "date": "2026-12-20",
+      "member": "sobirjon",
+      "title": "Final release (v1.0.1 if anything changed)",
+      "tasks": [
+        "Tag and publish the final APK"
+      ],
+      "done": "Final APK in Releases"
+    },
+    {
+      "day": 13,
+      "date": "2026-12-20",
+      "member": "muzaffar",
+      "title": "Final check + presentation part",
+      "tasks": [
+        "Verify your flows on the final APK",
+        "Prepare your slides part (user flow)"
+      ],
+      "done": "Ready to present"
+    },
+    {
+      "day": 13,
+      "date": "2026-12-20",
+      "member": "shamsiddin",
+      "title": "Final check + presentation part",
+      "tasks": [
+        "Verify your screens on the final APK",
+        "Prepare your slides part (design)"
+      ],
+      "done": "Ready to present"
+    },
+    {
+      "day": 13,
+      "date": "2026-12-20",
+      "member": "farrux",
+      "title": "Final smoke test + presentation part",
+      "tasks": [
+        "Smoke test the final APK",
+        "Prepare your slides part (evidence + testing)"
+      ],
+      "done": "Ready to present"
+    },
+    {
+      "day": 13,
+      "date": "2026-12-20",
+      "member": "aslbek",
+      "title": "Submission",
+      "tasks": [
+        "Submit report, slides, APK and repo links",
+        "Check every member can explain the whole app"
+      ],
+      "done": "Submitted"
+    }
   ]
 }

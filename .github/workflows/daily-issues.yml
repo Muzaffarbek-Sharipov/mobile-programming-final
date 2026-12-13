@@ -5,7 +5,12 @@ name: Daily issues
 
 on:
   schedule:
-    - cron: "0 3 * * *" # 03:00 UTC = 08:00 Tashkent
+    # GitHub often starts scheduled runs hours late, worst on the hour.
+    # Several odd-minute tries; the first one opens the issues, the rest skip.
+    - cron: "17 2 * * *" # 07:17 Tashkent
+    - cron: "41 2 * * *" # 07:41
+    - cron: "13 3 * * *" # 08:13
+    - cron: "37 4 * * *" # 09:37
   workflow_dispatch:
     inputs:
       date:
