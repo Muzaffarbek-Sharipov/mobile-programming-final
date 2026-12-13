@@ -1,6 +1,8 @@
 # Zakovat Club: final project plan
 
-**Goal:** one fully working Flutter app by **December 31, 2026**, built from the midterm design (8 screens, Riverpod) with a **Firebase** backend, so the live leaderboard updates on every phone.
+**Goal:** one fully working Flutter app, **feature complete and released on Friday, December 18, 2026**, built from the midterm design (8 screens, Riverpod) on the in-memory mock data. Saturday and Sunday (Dec 19–20) are a buffer for testing and fixes in case the deadline is the weekend.
+
+> **Deadline moved (Dec 13):** the professor moved the deadline to the end of this week. The Dec 14–31 plan was folded into Dec 14–20. **Firebase is now a stretch goal**: Sobirjon adds it only after the app works end to end on the mock. Everything else stays the same: same owners, same folders, one daily issue each.
 
 Every morning at 08:00 (Tashkent) a GitHub Action opens one issue per member from [`.github/daily-plan.json`](../.github/daily-plan.json). Do your issue, commit, open a PR, get it reviewed, merge it the same day.
 
@@ -29,11 +31,14 @@ Each person's PRs go to the next person in the arrow, and Aslbek's go to Sobirjo
 | Dates | Milestone | Result |
 |---|---|---|
 | Dec 8 – 13 | **W1 · Foundations** | Skeleton merged **Dec 8 by 12:00**; models, mock data, provider API; every screen laid out with sample data; Firebase project created |
-| Dec 14 – 20 | **W2 · Features + Firebase** | Screens wired to providers; forms + validation; registration, scoring + undo, leaderboard, filters; Firebase repositories |
-| Dec 21 – 27 | **W3 · Integration + testing** | App runs on Firebase; both flows end-to-end; edge cases; test passes; usability test; widget tests; CI |
-| Dec 28 – 31 | **Release v1.0** | Release APK, code freeze **Dec 29** (`v1.0.0-rc1`), bug fixes, `v1.0.0` + report + slides + demo on **Dec 31** |
+| Mon 14 – Wed 16 | **W2 · Features** | Every screen wired to providers; Create/Edit Game form; registration, scoring + undo, start / end game, leaderboard, past questions + filters; CI |
+| Thu 17 | **W2 · Features** | Both flows end to end on a phone; test passes; bug fixing; release build config |
+| **Fri 18** | **W2 · Features** (due) | Feature freeze 16:00, `v1.0.0` APK on GitHub Releases, README, report, slides, demo script. **Submission ready.** |
+| Sat 19 – Sun 20 | **Release v1.0** (buffer) | Fixes from the APK test, usability check, demo video, Firebase only if everything else is green, final release + submission |
 
-**Critical path:** in W1 everyone waits on Sobirjon's skeleton (Day 1), models (Day 2) and provider API (Day 4). Until the API is merged, use hard-coded sample data in your screen, then swap it for the provider.
+**Critical path this week:** Home and Game Details (Shamsiddin) are the core of the student flow and are still placeholders. If they are not moving by Monday evening, Sobirjon takes them over; he has room now that Firebase is a stretch goal.
+
+**Merge every PR the same day.** With five days left, a PR that waits a day blocks someone else.
 
 ---
 
@@ -147,4 +152,4 @@ Errors: notifier methods throw an exception with a user-readable `message`. Scre
 
 ## 7. Out of scope
 
-Push notifications, image upload, iOS release build, password reset by email (sign-in uses a synthetic email).
+Firebase backend (stretch goal, see the top of this page), push notifications, image upload, iOS release build, password reset by email (sign-in uses a synthetic email).
