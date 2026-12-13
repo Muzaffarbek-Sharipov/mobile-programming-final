@@ -18,6 +18,29 @@ final teamPeopleProvider = FutureProvider.autoDispose
       return {for (final u in users) u.id: u};
     });
 
+// Server-side checks for a student ID before it's invited: does the student
+// exist and are they free. Pass [team] when inviting into an existing team.
+// Returns an error message, or null if ok.
+Future<String?> inviteeProblem(
+  WidgetRef ref,
+  String studentId, {
+  Team? team,
+}) async {
+  final user = await ref
+      .read(authRepositoryProvider)
+      .findByStudentId(studentId);
+  if (user == null) return 'No student with ID $studentId';
+  if (user.isCoordinator) return "Coordinators can't join teams";
+  if (team != null && team.hasMember(user.id)) {
+    return '${user.name} is already in your team';
+  }
+  if (team != null && team.isInvited(user.id)) {
+    return '${user.name} is already invited';
+  }
+  if (user.hasTeam) return '${user.name} is already in a team';
+  return null;
+}
+
 // Teams that invited the current user.
 final myInvitesProvider = Provider.autoDispose<List<Team>>((ref) {
   final me = ref.watch(authProvider).value;

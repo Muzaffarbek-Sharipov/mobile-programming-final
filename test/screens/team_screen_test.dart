@@ -26,6 +26,10 @@ void main() {
   }
 
   Future<void> pumpTeam(WidgetTester tester, ProviderContainer c) async {
+    // tall screen so the whole member list and buttons are built
+    tester.view.physicalSize = const Size(800, 1800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: c,
@@ -86,13 +90,41 @@ void main() {
     expect(find.byType(InputChip), findsOneWidget);
   });
 
-  testWidgets('stops at the max team size', (tester) async {
+  testWidgets('rejects unknown IDs and players already in a team', (
+    tester,
+  ) async {
     await pumpTeam(tester, await signedIn(noTeamStudent));
 
-    for (final id in ['240115', '240116', '240117', '240119', '240120']) {
+    await addId(tester, '999999');
+    expect(find.text('No student with ID 999999'), findsOneWidget);
+
+    await addId(tester, '240102');
+    expect(find.text('Jasur Aliyev is already in a team'), findsOneWidget);
+
+    await addId(tester, '100001');
+    expect(find.text("Coordinators can't join teams"), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+  });
+
+  testWidgets('stops at the max team size', (tester) async {
+    final container = await signedIn(noTeamStudent);
+    // the seed only has a few free students, add some more
+    final store = container.read(mockStoreProvider);
+    for (final n in [21, 22, 23]) {
+      store.users['x$n'] = AppUser(
+        id: 'x$n',
+        name: 'Extra $n',
+        faculty: 'Physics',
+        studentId: '2401$n',
+        contact: '@extra_$n',
+      );
+    }
+    await pumpTeam(tester, container);
+
+    for (final id in ['240117', '240119', '240120', '240121', '240122']) {
       await addId(tester, id);
     }
-    await addId(tester, '240114');
+    await addId(tester, '240123');
 
     expect(find.byType(InputChip), findsNWidgets(5));
     expect(find.text('A team has at most 6 players'), findsOneWidget);
@@ -227,5 +259,103 @@ void main() {
     expect(result, isA<Team>());
     expect((result as Team).name, 'Night Owls');
     expect(find.text('open'), findsOneWidget);
+  });
+
+  group('captain and members', () {
+    // 240101 captains Bilimdonlar (with 240102-240104), 240102 is a member
+    Future<void> confirm(WidgetTester tester, String action) async {
+      await tester.tap(find.widgetWithText(FilledButton, action).last);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('captain removes a member after confirming', (tester) async {
+      await pumpTeam(tester, await signedIn('240101'));
+
+      await tester.tap(find.byTooltip('Remove Jasur Aliyev'));
+      await tester.pumpAndSettle();
+      expect(find.text('Remove Jasur Aliyev?'), findsOneWidget);
+
+      await confirm(tester, 'Remove');
+      expect(find.text('Jasur Aliyev'), findsNothing);
+      expect(find.text('3 of 6 players'), findsOneWidget);
+    });
+
+    testWidgets('cancel keeps the member', (tester) async {
+      await pumpTeam(tester, await signedIn('240101'));
+
+      await tester.tap(find.byTooltip('Remove Jasur Aliyev'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jasur Aliyev'), findsOneWidget);
+    });
+
+    testWidgets('captain invites more players until the team is full', (
+      tester,
+    ) async {
+      await pumpTeam(tester, await signedIn('240101'));
+      expect(find.text('Invite players'), findsOneWidget);
+
+      await addId(tester, '240102');
+      expect(find.text('Jasur Aliyev is already in your team'), findsOneWidget);
+      await addId(tester, '240105');
+      expect(find.text('Bekzod Rahimov is already in a team'), findsOneWidget);
+
+      await addId(tester, '240119');
+      expect(find.text('Temur Ismoilov'), findsOneWidget);
+      expect(find.text('4 of 6 players · 1 pending'), findsOneWidget);
+
+      await addId(tester, '240119');
+      expect(find.text('Temur Ismoilov is already invited'), findsOneWidget);
+
+      await addId(tester, '240120');
+      expect(
+        find.text('The team is full (6 players with invites).'),
+        findsOneWidget,
+      );
+      expect(idField, findsNothing);
+    });
+
+    testWidgets('members have no captain controls', (tester) async {
+      await pumpTeam(tester, await signedIn('240102'));
+
+      expect(find.text('Jasur Aliyev (you)'), findsOneWidget);
+      expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
+      expect(find.text('Invite players'), findsNothing);
+    });
+
+    testWidgets('member leaves and sees the create form', (tester) async {
+      await pumpTeam(tester, await signedIn('240102'));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Leave team'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('You can join another team or create your own.'),
+        findsOneWidget,
+      );
+
+      await confirm(tester, 'Leave');
+      expect(find.text("You're not in a team yet"), findsOneWidget);
+    });
+
+    testWidgets('captain leaving hands the team to the next member', (
+      tester,
+    ) async {
+      final container = await signedIn('240101');
+      await pumpTeam(tester, container);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Leave team'));
+      await tester.pumpAndSettle();
+      expect(find.text('Jasur Aliyev becomes the captain.'), findsOneWidget);
+
+      await confirm(tester, 'Leave');
+      expect(find.text("You're not in a team yet"), findsOneWidget);
+      final team = container
+          .read(teamsProvider)
+          .value!
+          .firstWhere((t) => t.name == 'Bilimdonlar');
+      expect(team.captainId, 'u02');
+    });
   });
 }

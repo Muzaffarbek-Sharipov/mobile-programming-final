@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,6 +7,7 @@ import '../../providers/providers.dart';
 import '../auth/validators.dart';
 import '../dashboard/wireframe_style.dart';
 import 'invite_card.dart';
+import 'student_id_field.dart';
 import 'team_people_provider.dart';
 import 'team_view.dart';
 
@@ -54,6 +54,7 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
   final _studentId = TextEditingController();
   final _invites = <String>[];
   String? _idError;
+  var _checking = false;
   var _busy = false;
 
   @override
@@ -77,10 +78,16 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
     return null;
   }
 
-  void _addInvite() {
+  Future<void> _addInvite() async {
     final id = _studentId.text.trim();
-    final error = _checkInvite(id);
+    var error = _checkInvite(id);
+    if (error == null) {
+      setState(() => _checking = true);
+      error = await inviteeProblem(ref, id);
+      if (!mounted) return;
+    }
     setState(() {
+      _checking = false;
       _idError = error;
       if (error == null) {
         _invites.add(id);
@@ -167,27 +174,14 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
             validator: Validators.teamName,
           ),
           const SizedBox(height: 4),
-          TextField(
+          StudentIdField(
             controller: _studentId,
-            decoration: InputDecoration(
-              labelText: "Teammate's student ID",
-              hintText: '240412',
-              errorText: _idError,
-              suffixIcon: IconButton(
-                tooltip: 'Add teammate',
-                icon: const Icon(Icons.person_add_alt),
-                onPressed: _addInvite,
-              ),
-            ),
-            keyboardType: TextInputType.number,
-            inputFormatters: [
-              FilteringTextInputFormatter.digitsOnly,
-              LengthLimitingTextInputFormatter(6),
-            ],
+            error: _idError,
+            busy: _checking,
+            onAdd: _addInvite,
             onChanged: (_) {
               if (_idError != null) setState(() => _idError = null);
             },
-            onSubmitted: (_) => _addInvite(),
           ),
           const SizedBox(height: 12),
           Text(
