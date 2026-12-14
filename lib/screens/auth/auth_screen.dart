@@ -6,6 +6,7 @@ import '../../app.dart';
 import '../../data/data.dart';
 import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
+import 'contact_field.dart';
 import 'validators.dart';
 
 const faculties = [
@@ -19,8 +20,6 @@ const faculties = [
 ];
 
 enum _Mode { login, signup }
-
-enum _ContactType { telegram, phone }
 
 class AuthScreen extends ConsumerStatefulWidget {
   const AuthScreen({super.key});
@@ -37,7 +36,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   final _password = TextEditingController();
 
   var _mode = _Mode.login;
-  var _contactType = _ContactType.telegram;
+  var _contactType = ContactType.telegram;
   String? _faculty;
   var _hidePassword = true;
   var _busy = false;
@@ -176,7 +175,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
           const SizedBox(height: 12),
           if (_signUp) ...[
-            _ContactField(
+            ContactField(
               controller: _contact,
               type: _contactType,
               onTypeChanged: (t) => setState(() {
@@ -216,57 +215,6 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ContactField extends StatelessWidget {
-  const _ContactField({
-    required this.controller,
-    required this.type,
-    required this.onTypeChanged,
-  });
-
-  final TextEditingController controller;
-  final _ContactType type;
-  final ValueChanged<_ContactType> onTypeChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final phone = type == _ContactType.phone;
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          children: [
-            ChoiceChip(
-              label: const Text('Telegram'),
-              selected: !phone,
-              onSelected: (_) => onTypeChanged(_ContactType.telegram),
-            ),
-            ChoiceChip(
-              label: const Text('Phone'),
-              selected: phone,
-              onSelected: (_) => onTypeChanged(_ContactType.phone),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          // new key so the old error doesn't stick when switching type
-          key: ValueKey(type),
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: phone ? 'Phone' : 'Telegram',
-            hintText: phone ? '+998 90 123 45 67' : '@username',
-          ),
-          keyboardType: phone ? TextInputType.phone : TextInputType.text,
-          textInputAction: TextInputAction.next,
-          validator: phone ? Validators.phone : Validators.telegram,
-        ),
-      ],
     );
   }
 }
