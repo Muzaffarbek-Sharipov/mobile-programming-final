@@ -1,6 +1,9 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app.dart';
 import '../../models/models.dart';
+import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
 import 'final_results.dart';
 import 'leaderboard_row.dart';
@@ -10,20 +13,38 @@ import 'leaderboard_row.dart';
 /// Laid out after the wireframes "S5 · Live game" and "S6 · Final results",
 /// with the same greyscale monospace look as the coordinator screens
 /// ([WfTheme]).
-/// Header (#12), leaderboard rows (#21) and the finished state (#40):
-/// a podium with medals for the top 3, the other teams below and a
-/// "Practise these questions" button.
-/// Filled with hard-coded sample data: the game `g4` is finished, any other
-/// id shows the live sample. The sample data is swapped for `gamesProvider`
-/// / `leaderboardProvider(gameId)` later.
-class GamePageScreen extends StatelessWidget {
+///
+/// The game comes from `gamesProvider` and the sorted rows from
+/// `leaderboardProvider(gameId)`, so scores entered on Game Control show
+/// up here right away. The current user's team (`myTeamProvider`) is
+/// highlighted with a YOU badge. A finished game shows the podium with
+/// medals and a "Practise these questions" button that opens Past
+/// Questions for this game.
+class GamePageScreen extends ConsumerWidget {
   const GamePageScreen({super.key, required this.gameId});
 
   final String gameId;
 
   @override
-  Widget build(BuildContext context) {
-    final game = gameId == _finishedSample.id ? _finishedSample : _liveSample;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final games = ref.watch(gamesProvider);
+    final leaderboard = ref.watch(leaderboardProvider(gameId));
+    final myTeamId = ref.watch(myTeamProvider)?.id;
+
+    Game? game;
+    for (final g in games.value ?? const <Game>[]) {
+      if (g.id == gameId) game = g;
+    }
+    if (game == null) {
+      return _NoGame(
+        message: games.hasError
+            ? 'Could not load the game'
+            : games.isLoading
+            ? null
+            : 'Game not found',
+      );
+    }
+
     final status = game.status;
     final finished = status == GameStatus.finished;
     final canPop = Navigator.canPop(context);
@@ -53,195 +74,56 @@ class GamePageScreen extends StatelessWidget {
         ),
         body: finished
             ? _FinalResults(
-                leaderboard: game.leaderboard,
+                leaderboard: leaderboard,
                 roundCount: game.roundCount,
+                myTeamId: myTeamId,
               )
             : _LiveLeaderboard(
-                leaderboard: game.leaderboard,
+                leaderboard: leaderboard,
                 status: status,
                 currentRound: game.currentRound,
                 roundCount: game.roundCount,
+                myTeamId: myTeamId,
               ),
         bottomNavigationBar: finished
             ? WfBottomBar(
                 child: WfButton(
                   'Practise these questions',
                   primary: true,
-                  onPressed: () => showComingSoon(context, 'Practice'),
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    AppRoutes.pastQuestions,
+                    arguments: gameId,
+                  ),
                 ),
               )
             : null,
       ),
     );
   }
+}
 
-  // Hard-coded for now.
-  static const _liveSample = (
-    id: 'g1',
-    title: 'NUU Autumn Cup',
-    status: GameStatus.live,
-    currentRound: 3,
-    roundCount: 6,
-    leaderboard: _sampleLeaderboard,
-  );
+/// While the games load: a spinner. With a [message]: the game is missing
+/// or failed to load.
+class _NoGame extends StatelessWidget {
+  const _NoGame({this.message});
 
-  static const _finishedSample = (
-    id: 'g4',
-    title: 'Weekly Zakovat #6',
-    status: GameStatus.finished,
-    currentRound: 6,
-    roundCount: 6,
-    leaderboard: _sampleFinalLeaderboard,
-  );
+  final String? message;
 
-  // 10 teams after round 3 of 6, already sorted, ties share a place.
-  // Same shape as `leaderboardProvider(gameId)` returns.
-  static const _sampleLeaderboard = [
-    LeaderboardEntry(
-      teamId: 't1',
-      teamName: 'Bilimdonlar',
-      rounds: [6, 5, 4],
-      total: 15,
-      rank: 1,
-    ),
-    LeaderboardEntry(
-      teamId: 't2',
-      teamName: 'Quiz Wizards',
-      rounds: [5, 5, 4],
-      total: 14,
-      rank: 2,
-    ),
-    LeaderboardEntry(
-      teamId: 't3',
-      teamName: 'Chaqmoq',
-      rounds: [5, 4, 4],
-      total: 13,
-      rank: 3,
-    ),
-    LeaderboardEntry(
-      teamId: 't4',
-      teamName: 'NUU Owls',
-      rounds: [4, 4, 5],
-      total: 13,
-      rank: 3,
-    ),
-    LeaderboardEntry(
-      teamId: 't5',
-      teamName: 'Mantiq',
-      rounds: [4, 3, 4],
-      total: 11,
-      rank: 5,
-    ),
-    LeaderboardEntry(
-      teamId: 't6',
-      teamName: 'Sharq Yulduzlari',
-      rounds: [3, 4, 3],
-      total: 10,
-      rank: 6,
-    ),
-    LeaderboardEntry(
-      teamId: 't7',
-      teamName: 'Algoritm',
-      rounds: [3, 3, 3],
-      total: 9,
-      rank: 7,
-    ),
-    LeaderboardEntry(
-      teamId: 't8',
-      teamName: 'Fizmat Brains',
-      rounds: [2, 3, 3],
-      total: 8,
-      rank: 8,
-    ),
-    LeaderboardEntry(
-      teamId: 't9',
-      teamName: 'Zakovatchilar',
-      rounds: [2, 2, 2],
-      total: 6,
-      rank: 9,
-    ),
-    LeaderboardEntry(
-      teamId: 't10',
-      teamName: 'Ikkinchi Kurs',
-      rounds: [1, 2, 1],
-      total: 4,
-      rank: 10,
-    ),
-  ];
-
-  // The same 10 teams after all 6 rounds. Two teams share 3rd place.
-  static const _sampleFinalLeaderboard = [
-    LeaderboardEntry(
-      teamId: 't2',
-      teamName: 'Quiz Wizards',
-      rounds: [5, 5, 4, 6, 5, 6],
-      total: 31,
-      rank: 1,
-    ),
-    LeaderboardEntry(
-      teamId: 't1',
-      teamName: 'Bilimdonlar',
-      rounds: [6, 5, 4, 5, 4, 5],
-      total: 29,
-      rank: 2,
-    ),
-    LeaderboardEntry(
-      teamId: 't4',
-      teamName: 'NUU Owls',
-      rounds: [4, 4, 5, 5, 4, 5],
-      total: 27,
-      rank: 3,
-    ),
-    LeaderboardEntry(
-      teamId: 't3',
-      teamName: 'Chaqmoq',
-      rounds: [5, 4, 4, 4, 5, 5],
-      total: 27,
-      rank: 3,
-    ),
-    LeaderboardEntry(
-      teamId: 't5',
-      teamName: 'Mantiq',
-      rounds: [4, 3, 4, 4, 4, 4],
-      total: 23,
-      rank: 5,
-    ),
-    LeaderboardEntry(
-      teamId: 't6',
-      teamName: 'Sharq Yulduzlari',
-      rounds: [3, 4, 3, 4, 3, 4],
-      total: 21,
-      rank: 6,
-    ),
-    LeaderboardEntry(
-      teamId: 't7',
-      teamName: 'Algoritm',
-      rounds: [3, 3, 3, 3, 4, 3],
-      total: 19,
-      rank: 7,
-    ),
-    LeaderboardEntry(
-      teamId: 't8',
-      teamName: 'Fizmat Brains',
-      rounds: [2, 3, 3, 3, 3, 3],
-      total: 17,
-      rank: 8,
-    ),
-    LeaderboardEntry(
-      teamId: 't9',
-      teamName: 'Zakovatchilar',
-      rounds: [2, 2, 2, 3, 2, 3],
-      total: 14,
-      rank: 9,
-    ),
-    LeaderboardEntry(
-      teamId: 't10',
-      teamName: 'Ikkinchi Kurs',
-      rounds: [1, 2, 1, 2, 2, 2],
-      total: 10,
-      rank: 10,
-    ),
-  ];
+  @override
+  Widget build(BuildContext context) {
+    final message = this.message;
+    return WfTheme(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Game Page')),
+        body: Center(
+          child: message == null
+              ? const CircularProgressIndicator()
+              : Text(message, textAlign: TextAlign.center),
+        ),
+      ),
+    );
+  }
 }
 
 /// Live (or upcoming) game: round banner, header and one row per team.
@@ -251,12 +133,14 @@ class _LiveLeaderboard extends StatelessWidget {
     required this.status,
     required this.currentRound,
     required this.roundCount,
+    required this.myTeamId,
   });
 
   final List<LeaderboardEntry> leaderboard;
   final GameStatus status;
   final int currentRound;
   final int roundCount;
+  final String? myTeamId;
 
   @override
   Widget build(BuildContext context) {
@@ -268,19 +152,23 @@ class _LiveLeaderboard extends StatelessWidget {
           roundCount: roundCount,
         ),
         LeaderboardHeader(roundCount: roundCount),
-        Expanded(
-          child: ListView.builder(
-            itemCount: leaderboard.length,
-            itemBuilder: (context, i) {
-              final entry = leaderboard[i];
-              return LeaderboardRow(
-                key: ValueKey(entry.teamId),
-                entry: entry,
-                roundCount: roundCount,
-              );
-            },
+        if (leaderboard.isEmpty)
+          const Expanded(child: Center(child: Text('No teams yet')))
+        else
+          Expanded(
+            child: ListView.builder(
+              itemCount: leaderboard.length,
+              itemBuilder: (context, i) {
+                final entry = leaderboard[i];
+                return LeaderboardRow(
+                  key: ValueKey(entry.teamId),
+                  entry: entry,
+                  roundCount: roundCount,
+                  isMine: entry.teamId == myTeamId,
+                );
+              },
+            ),
           ),
-        ),
       ],
     );
   }
@@ -290,10 +178,15 @@ class _LiveLeaderboard extends StatelessWidget {
 /// rest of the teams below with their round scores, and a note that the
 /// questions are now in Past Questions.
 class _FinalResults extends StatelessWidget {
-  const _FinalResults({required this.leaderboard, required this.roundCount});
+  const _FinalResults({
+    required this.leaderboard,
+    required this.roundCount,
+    required this.myTeamId,
+  });
 
   final List<LeaderboardEntry> leaderboard;
   final int roundCount;
+  final String? myTeamId;
 
   @override
   Widget build(BuildContext context) {
@@ -303,7 +196,7 @@ class _FinalResults extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: FinalPodium(leaderboard: leaderboard),
+          child: FinalPodium(leaderboard: leaderboard, myTeamId: myTeamId),
         ),
         if (rest.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -314,6 +207,7 @@ class _FinalResults extends StatelessWidget {
               entry: entry,
               roundCount: roundCount,
               showMedal: true,
+              isMine: entry.teamId == myTeamId,
             ),
         ],
         const Padding(

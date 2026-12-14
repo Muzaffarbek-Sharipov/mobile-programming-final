@@ -67,6 +67,7 @@ class LeaderboardRow extends StatelessWidget {
     required this.entry,
     required this.roundCount,
     this.showMedal = false,
+    this.isMine = false,
   });
 
   final LeaderboardEntry entry;
@@ -75,13 +76,16 @@ class LeaderboardRow extends StatelessWidget {
   /// Shows 🥇🥈🥉 instead of the place for the top 3 (finished games).
   final bool showMedal;
 
+  /// The current user's team: grey row with a YOU badge (S5 wireframe).
+  final bool isMine;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final bold = text.titleMedium?.copyWith(fontWeight: FontWeight.w700);
     final score = text.bodyLarge;
     return Container(
-      color: Wf.card,
+      color: isMine ? Wf.fill : Wf.card,
       padding: _Col.padding,
       height: 52,
       child: Row(
@@ -94,11 +98,21 @@ class LeaderboardRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: Text(
-              entry.teamName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: bold,
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    entry.teamName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: bold,
+                  ),
+                ),
+                if (isMine) ...[
+                  const SizedBox(width: 8),
+                  const WfBadge('You', dark: true),
+                ],
+              ],
             ),
           ),
           const SizedBox(width: _Col.gap),
