@@ -27,14 +27,20 @@ class QuestionsNotifier extends StreamNotifier<List<Question>> {
     if (isCoordinator) return all;
 
     // Firestore rules do this for real later. With the mocks we filter here.
-    final finished = ref.watch(
-      gamesProvider.select(
-        (games) => {
+    // A joined string, not a Set: select compares with ==, and two Sets with
+    // the same ids are not ==, so every score change rebuilt this provider.
+    final finishedKey = ref.watch(
+      gamesProvider.select((games) {
+        final ids = [
           for (final g in games.value ?? const <Game>[])
             if (g.status == GameStatus.finished) g.id,
-        },
-      ),
+        ]..sort();
+        return ids.join(',');
+      }),
     );
+    final finished = finishedKey.isEmpty
+        ? <String>{}
+        : finishedKey.split(',').toSet();
     return all.map(
       (questions) =>
           questions.where((q) => finished.contains(q.gameId)).toList(),

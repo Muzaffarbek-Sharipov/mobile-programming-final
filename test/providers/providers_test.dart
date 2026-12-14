@@ -505,4 +505,122 @@ void main() {
       );
     });
   });
+
+  group('review fixes', () {
+    ProviderContainer slow() {
+      final c = ProviderContainer.test(
+        overrides: [
+          mockStoreProvider.overrideWithValue(
+            MockStore.seeded(latency: const Duration(milliseconds: 20)),
+          ),
+        ],
+      );
+      c.listen(gamesProvider, (_, _) {});
+      return c;
+    }
+
+    test(
+      'quick taps are not lost and undo goes back one tap at a time',
+      () async {
+        final c = slow();
+        await c.read(authProvider.notifier).signIn('100001', pw);
+        final g = c.read(gamesProvider.notifier);
+        final repo = c.read(gameRepositoryProvider);
+
+        // t1 round 2 starts at 2
+        await Future.wait([
+          g.updateScore('g3', 't1', 2, delta: 1),
+          g.updateScore('g3', 't1', 2, delta: 1),
+          g.updateScore('g3', 't1', 2, delta: 1),
+        ]);
+        expect((await repo.getGame('g3'))!.scores['t1'], [4, 5]);
+
+        await g.undo('g3');
+        expect((await repo.getGame('g3'))!.scores['t1'], [4, 4]);
+        await Future.wait([g.undo('g3'), g.undo('g3')]);
+        expect((await repo.getGame('g3'))!.scores['t1'], [4, 2]);
+        expect(g.canUndo('g3'), isFalse);
+      },
+    );
+
+    test('canUndo is already true while the score is being saved', () async {
+      final c = slow();
+      await c.read(authProvider.notifier).signIn('100001', pw);
+      final g = c.read(gamesProvider.notifier);
+
+      final pending = g.updateScore('g3', 't1', 2, delta: 1);
+      await Future<void>.delayed(const Duration(milliseconds: 30));
+      expect(g.canUndo('g3'), isTrue);
+      await pending;
+    });
+
+    test('score changes do not reload questions for students', () async {
+      await logIn('240101');
+      final states = <bool>[];
+      container.listen(
+        questionsProvider,
+        (_, next) => states.add(next.isLoading),
+      );
+      await settle();
+      states.clear();
+
+      await container.read(gameRepositoryProvider).setScore('g3', 't1', 2, 9);
+      await settle();
+      // the mock store pings every listener, so a plain data event is fine,
+      // but it must not go back to loading
+      expect(states, isNot(contains(true)));
+
+      // ending a game does change what students see
+      await container.read(authProvider.notifier).signOut();
+      await logIn('100001');
+      await games().endGame('g3');
+      await settle();
+      expect(container.read(questionsProvider).value, hasLength(30));
+    });
+
+    test('an upcoming game can be edited on game day', () async {
+      await logIn('100001');
+      await settle();
+      final g1 = game('g1');
+      container.read(mockStoreProvider).games['g1'] = g1.copyWith(
+        startTime: DateTime.now().subtract(const Duration(minutes: 5)),
+        regDeadline: DateTime.now().subtract(const Duration(hours: 1)),
+      );
+      final stored = (await container
+          .read(gameRepositoryProvider)
+          .getGame('g1'))!;
+
+      await games().updateGame(stored.copyWith(place: 'Room 305'));
+      await settle();
+      expect(game('g1').place, 'Room 305');
+
+      // moving the start into the past is still refused
+      expect(
+        games().updateGame(
+          stored.copyWith(
+            startTime: stored.startTime.subtract(const Duration(days: 1)),
+          ),
+        ),
+        throwsMessage('The start must be in the future'),
+      );
+    });
+
+    test('deadline uses the clock provider', () async {
+      final late = ProviderContainer.test(
+        overrides: [
+          mockStoreProvider.overrideWithValue(
+            MockStore.seeded(latency: Duration.zero),
+          ),
+          clockProvider.overrideWithValue(
+            () => DateTime.now().add(const Duration(days: 30)),
+          ),
+        ],
+      );
+      await late.read(authProvider.notifier).signIn('240112', pw);
+      expect(
+        late.read(gamesProvider.notifier).register('g1'),
+        throwsMessage('The registration deadline has passed'),
+      );
+    });
+  });
 }

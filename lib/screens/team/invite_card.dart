@@ -5,7 +5,6 @@ import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
-import 'team_people_provider.dart';
 
 class InviteCard extends ConsumerStatefulWidget {
   const InviteCard({
@@ -63,7 +62,7 @@ class _InviteCardState extends ConsumerState<InviteCard> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final team = widget.team;
-    final users = ref.watch(teamPeopleProvider(team.id)).value;
+    final users = ref.watch(teamMembersProvider(team.id)).value;
     final captain = users?[team.captainId]?.name;
     final members = '${team.memberIds.length} members';
 

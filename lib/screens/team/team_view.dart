@@ -9,7 +9,7 @@ import '../dashboard/wireframe_style.dart';
 import 'student_id_field.dart';
 import 'team_people_provider.dart';
 
-const maxTeamSize = 6;
+const maxTeamSize = Team.maxSize;
 
 class TeamView extends ConsumerWidget {
   const TeamView({super.key, required this.team});
@@ -20,7 +20,7 @@ class TeamView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final me = ref.watch(authProvider).value;
-    final people = ref.watch(teamPeopleProvider(team.id));
+    final people = ref.watch(teamMembersProvider(team.id));
     final users = people.value ?? const <String, AppUser>{};
     final pending = team.invitedIds.length;
     final amCaptain = me != null && team.isCaptain(me.id);
