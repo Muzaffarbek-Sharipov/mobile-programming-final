@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
 import '../dashboard/wireframe_style.dart';
+import 'final_results.dart';
 
 /// Column widths shared by [LeaderboardHeader] and [LeaderboardRow], so the
 /// numbers line up under their round. Sized so 6 rounds still leave room
@@ -65,10 +66,14 @@ class LeaderboardRow extends StatelessWidget {
     super.key,
     required this.entry,
     required this.roundCount,
+    this.showMedal = false,
   });
 
   final LeaderboardEntry entry;
   final int roundCount;
+
+  /// Shows 🥇🥈🥉 instead of the place for the top 3 (finished games).
+  final bool showMedal;
 
   @override
   Widget build(BuildContext context) {
@@ -83,7 +88,10 @@ class LeaderboardRow extends StatelessWidget {
         children: [
           SizedBox(
             width: _Col.rank,
-            child: Text('${entry.rank}', style: bold),
+            child: Text(
+              (showMedal ? medalFor(entry.rank) : null) ?? '${entry.rank}',
+              style: bold,
+            ),
           ),
           Expanded(
             child: Text(
