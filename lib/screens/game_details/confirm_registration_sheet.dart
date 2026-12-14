@@ -5,7 +5,6 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
-import '../team/team_people_provider.dart';
 
 /// Opens the "Confirm registration" sheet (wireframe S4).
 /// Returns true when the captain taps Confirm.
@@ -40,7 +39,7 @@ class ConfirmRegistrationSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final meId = ref.watch(authProvider).value?.id;
-    final people = ref.watch(teamPeopleProvider(team.id)).value ?? const {};
+    final people = ref.watch(teamMembersProvider(team.id)).value ?? const {};
 
     return SafeArea(
       child: SingleChildScrollView(
