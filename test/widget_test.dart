@@ -20,7 +20,7 @@ void main() {
     const expected = {
       AppRoutes.auth: (null, null), // no app bar, checked by type
       AppRoutes.home: ('Games', null),
-      AppRoutes.gameDetails: ('Game Details', 'g1'),
+      AppRoutes.gameDetails: ('Game details', 'g1'),
       AppRoutes.team: ('Team', true),
       AppRoutes.game: ('Game Page', 'g1'),
       AppRoutes.pastQuestions: ('Past Questions', null),
