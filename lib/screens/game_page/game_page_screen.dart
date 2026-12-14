@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
 import '../dashboard/wireframe_style.dart';
+import 'final_results.dart';
 import 'leaderboard_row.dart';
 
 /// Game Page (route `/game`): live or final leaderboard of one game.
@@ -9,72 +10,89 @@ import 'leaderboard_row.dart';
 /// Laid out after the wireframes "S5 · Live game" and "S6 · Final results",
 /// with the same greyscale monospace look as the coordinator screens
 /// ([WfTheme]).
-/// Header (#12) and leaderboard rows (#21), filled with hard-coded sample
-/// data. The sample data is swapped for `gamesProvider` /
-/// `leaderboardProvider(gameId)` later.
+/// Header (#12), leaderboard rows (#21) and the finished state (#40):
+/// a podium with medals for the top 3, the other teams below and a
+/// "Practise these questions" button.
+/// Filled with hard-coded sample data: the game `g4` is finished, any other
+/// id shows the live sample. The sample data is swapped for `gamesProvider`
+/// / `leaderboardProvider(gameId)` later.
 class GamePageScreen extends StatelessWidget {
   const GamePageScreen({super.key, required this.gameId});
 
   final String gameId;
 
-  // Hard-coded for now.
-  static const _sampleTitle = 'NUU Autumn Cup';
-  static const _sampleStatus = GameStatus.live;
-  static const _sampleCurrentRound = 3;
-  static const _sampleRoundCount = 6;
-
   @override
   Widget build(BuildContext context) {
-    const status = _sampleStatus;
+    final game = gameId == _finishedSample.id ? _finishedSample : _liveSample;
+    final status = game.status;
+    final finished = status == GameStatus.finished;
+    final canPop = Navigator.canPop(context);
     return WfTheme(
       child: Scaffold(
         appBar: AppBar(
           toolbarHeight: 72,
           // Chevron back button, as in the wireframes.
-          leading: Navigator.canPop(context)
+          leading: canPop
               ? IconButton(
                   icon: const Icon(Icons.chevron_left, size: 32),
                   tooltip: 'Back',
                   onPressed: () => Navigator.maybePop(context),
                 )
               : null,
-          titleSpacing: 0,
-          title: const _GamePageTitle(title: _sampleTitle, status: status),
-          actions: const [
+          // Next to the back button; 16 from the edge without one.
+          titleSpacing: canPop ? 0 : 16,
+          title: _GamePageTitle(title: game.title, status: status),
+          actions: [
             _StatusChip(status: status),
-            SizedBox(width: 16),
+            const SizedBox(width: 16),
           ],
           bottom: const PreferredSize(
             preferredSize: Size.fromHeight(1),
             child: Divider(height: 1),
           ),
         ),
-        body: Column(
-          children: [
-            const _RoundBanner(
-              status: status,
-              currentRound: _sampleCurrentRound,
-              roundCount: _sampleRoundCount,
-            ),
-            const LeaderboardHeader(roundCount: _sampleRoundCount),
-            Expanded(
-              child: ListView.builder(
-                itemCount: _sampleLeaderboard.length,
-                itemBuilder: (context, i) {
-                  final entry = _sampleLeaderboard[i];
-                  return LeaderboardRow(
-                    key: ValueKey(entry.teamId),
-                    entry: entry,
-                    roundCount: _sampleRoundCount,
-                  );
-                },
+        body: finished
+            ? _FinalResults(
+                leaderboard: game.leaderboard,
+                roundCount: game.roundCount,
+              )
+            : _LiveLeaderboard(
+                leaderboard: game.leaderboard,
+                status: status,
+                currentRound: game.currentRound,
+                roundCount: game.roundCount,
               ),
-            ),
-          ],
-        ),
+        bottomNavigationBar: finished
+            ? WfBottomBar(
+                child: WfButton(
+                  'Practise these questions',
+                  primary: true,
+                  onPressed: () => showComingSoon(context, 'Practice'),
+                ),
+              )
+            : null,
       ),
     );
   }
+
+  // Hard-coded for now.
+  static const _liveSample = (
+    id: 'g1',
+    title: 'NUU Autumn Cup',
+    status: GameStatus.live,
+    currentRound: 3,
+    roundCount: 6,
+    leaderboard: _sampleLeaderboard,
+  );
+
+  static const _finishedSample = (
+    id: 'g4',
+    title: 'Weekly Zakovat #6',
+    status: GameStatus.finished,
+    currentRound: 6,
+    roundCount: 6,
+    leaderboard: _sampleFinalLeaderboard,
+  );
 
   // 10 teams after round 3 of 6, already sorted, ties share a place.
   // Same shape as `leaderboardProvider(gameId)` returns.
@@ -150,6 +168,164 @@ class GamePageScreen extends StatelessWidget {
       rank: 10,
     ),
   ];
+
+  // The same 10 teams after all 6 rounds. Two teams share 3rd place.
+  static const _sampleFinalLeaderboard = [
+    LeaderboardEntry(
+      teamId: 't2',
+      teamName: 'Quiz Wizards',
+      rounds: [5, 5, 4, 6, 5, 6],
+      total: 31,
+      rank: 1,
+    ),
+    LeaderboardEntry(
+      teamId: 't1',
+      teamName: 'Bilimdonlar',
+      rounds: [6, 5, 4, 5, 4, 5],
+      total: 29,
+      rank: 2,
+    ),
+    LeaderboardEntry(
+      teamId: 't4',
+      teamName: 'NUU Owls',
+      rounds: [4, 4, 5, 5, 4, 5],
+      total: 27,
+      rank: 3,
+    ),
+    LeaderboardEntry(
+      teamId: 't3',
+      teamName: 'Chaqmoq',
+      rounds: [5, 4, 4, 4, 5, 5],
+      total: 27,
+      rank: 3,
+    ),
+    LeaderboardEntry(
+      teamId: 't5',
+      teamName: 'Mantiq',
+      rounds: [4, 3, 4, 4, 4, 4],
+      total: 23,
+      rank: 5,
+    ),
+    LeaderboardEntry(
+      teamId: 't6',
+      teamName: 'Sharq Yulduzlari',
+      rounds: [3, 4, 3, 4, 3, 4],
+      total: 21,
+      rank: 6,
+    ),
+    LeaderboardEntry(
+      teamId: 't7',
+      teamName: 'Algoritm',
+      rounds: [3, 3, 3, 3, 4, 3],
+      total: 19,
+      rank: 7,
+    ),
+    LeaderboardEntry(
+      teamId: 't8',
+      teamName: 'Fizmat Brains',
+      rounds: [2, 3, 3, 3, 3, 3],
+      total: 17,
+      rank: 8,
+    ),
+    LeaderboardEntry(
+      teamId: 't9',
+      teamName: 'Zakovatchilar',
+      rounds: [2, 2, 2, 3, 2, 3],
+      total: 14,
+      rank: 9,
+    ),
+    LeaderboardEntry(
+      teamId: 't10',
+      teamName: 'Ikkinchi Kurs',
+      rounds: [1, 2, 1, 2, 2, 2],
+      total: 10,
+      rank: 10,
+    ),
+  ];
+}
+
+/// Live (or upcoming) game: round banner, header and one row per team.
+class _LiveLeaderboard extends StatelessWidget {
+  const _LiveLeaderboard({
+    required this.leaderboard,
+    required this.status,
+    required this.currentRound,
+    required this.roundCount,
+  });
+
+  final List<LeaderboardEntry> leaderboard;
+  final GameStatus status;
+  final int currentRound;
+  final int roundCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        _RoundBanner(
+          status: status,
+          currentRound: currentRound,
+          roundCount: roundCount,
+        ),
+        LeaderboardHeader(roundCount: roundCount),
+        Expanded(
+          child: ListView.builder(
+            itemCount: leaderboard.length,
+            itemBuilder: (context, i) {
+              final entry = leaderboard[i];
+              return LeaderboardRow(
+                key: ValueKey(entry.teamId),
+                entry: entry,
+                roundCount: roundCount,
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Finished game (wireframe S6): podium with medals for the top 3, the
+/// rest of the teams below with their round scores, and a note that the
+/// questions are now in Past Questions.
+class _FinalResults extends StatelessWidget {
+  const _FinalResults({required this.leaderboard, required this.roundCount});
+
+  final List<LeaderboardEntry> leaderboard;
+  final int roundCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final rest = leaderboard.skip(3).toList();
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: FinalPodium(leaderboard: leaderboard),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          LeaderboardHeader(roundCount: roundCount),
+          for (final entry in rest)
+            LeaderboardRow(
+              key: ValueKey(entry.teamId),
+              entry: entry,
+              roundCount: roundCount,
+              showMedal: true,
+            ),
+        ],
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+          child: WfNote(
+            'Questions and answers from this game are now in Past Questions.',
+            icon: Icons.menu_book_outlined,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// Small overline ("Game Page" / "Final results") above the game title,
