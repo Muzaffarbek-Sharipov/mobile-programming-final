@@ -8,6 +8,9 @@ import 'package:zakovat_club/providers/providers.dart';
 import 'package:zakovat_club/screens/game_details/game_details_screen.dart';
 import 'package:zakovat_club/screens/game_page/game_page_screen.dart';
 import 'package:zakovat_club/screens/home/home_screen.dart';
+import 'package:zakovat_club/screens/past_questions/past_questions_screen.dart';
+import 'package:zakovat_club/screens/profile/profile_screen.dart';
+import 'package:zakovat_club/screens/team/team_screen.dart';
 
 void main() {
   Future<void> pumpHome(WidgetTester tester, {String? studentId}) async {
@@ -81,5 +84,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(GamePageScreen), findsOneWidget);
+  });
+
+  testWidgets('bottom bar opens Team, Questions and Profile', (tester) async {
+    await pumpHome(tester, studentId: '240101');
+
+    expect(find.byType(NavigationBar), findsOneWidget);
+    for (final (tab, screen) in [
+      ('Team', TeamScreen),
+      ('Questions', PastQuestionsScreen),
+      ('Profile', ProfileScreen),
+    ]) {
+      await tester.tap(find.text(tab));
+      await tester.pumpAndSettle();
+      expect(find.byType(screen), findsOneWidget, reason: tab);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+    }
   });
 }

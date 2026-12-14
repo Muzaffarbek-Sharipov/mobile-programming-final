@@ -24,20 +24,6 @@ class HomeScreen extends ConsumerWidget {
         appBar: AppBar(
           automaticallyImplyLeading: false,
           title: const Text('Games'),
-          actions: [
-            IconButton(
-              tooltip: 'Past questions',
-              icon: const Icon(Icons.menu_book_outlined),
-              onPressed: () =>
-                  Navigator.pushNamed(context, AppRoutes.pastQuestions),
-            ),
-            IconButton(
-              tooltip: 'Profile',
-              icon: const Icon(Icons.person_outline),
-              onPressed: () => Navigator.pushNamed(context, AppRoutes.profile),
-            ),
-            const SizedBox(width: 4),
-          ],
         ),
         body: switch (games) {
           AsyncData(:final value) when value.isEmpty => const EmptyState(
@@ -51,7 +37,44 @@ class HomeScreen extends ConsumerWidget {
           ),
           _ => const LoadingView(),
         },
+        bottomNavigationBar: const _HomeNavBar(),
       ),
+    );
+  }
+}
+
+/// Home / Team / Questions / Profile, like the bottom bar in the wireframes.
+/// Home is the root, the other tabs are pushed on top of it.
+class _HomeNavBar extends StatelessWidget {
+  const _HomeNavBar();
+
+  static const _routes = [
+    null,
+    AppRoutes.team,
+    AppRoutes.pastQuestions,
+    AppRoutes.profile,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return NavigationBar(
+      selectedIndex: 0,
+      onDestinationSelected: (i) {
+        final route = _routes[i];
+        if (route != null) Navigator.pushNamed(context, route);
+      },
+      destinations: const [
+        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
+        NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'Team'),
+        NavigationDestination(
+          icon: Icon(Icons.menu_book_outlined),
+          label: 'Questions',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline),
+          label: 'Profile',
+        ),
+      ],
     );
   }
 }
@@ -135,12 +158,30 @@ class _LiveBanner extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
           child: Row(
             children: [
-              const WfBadge('Live'),
-              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    // white on the dark banner, as in the wireframe. Sits
+                    // above the title so the row fits on narrow phones.
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        'LIVE',
+                        style: text.labelMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.5,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       game.title,
                       maxLines: 2,

@@ -12,7 +12,7 @@ void main() {
   Future<ProviderContainer> pumpDetails(
     WidgetTester tester,
     String gameId, {
-    required String studentId,
+    required String? studentId,
   }) async {
     final container = ProviderContainer.test(
       overrides: [
@@ -21,9 +21,11 @@ void main() {
         ),
       ],
     );
-    await container
-        .read(authProvider.notifier)
-        .signIn(studentId, Seed.password);
+    if (studentId != null) {
+      await container
+          .read(authProvider.notifier)
+          .signIn(studentId, Seed.password);
+    }
     await tester.pumpWidget(
       UncontrolledProviderScope(
         container: container,
@@ -125,5 +127,29 @@ void main() {
     await tester.tap(find.text('Go to Team'));
     await tester.pumpAndSettle();
     expect(find.byType(TeamScreen), findsOneWidget);
+  });
+
+  testWidgets('registered team sees "Starts in" and no deadline', (
+    tester,
+  ) async {
+    await pumpDetails(tester, 'g1', studentId: '240101');
+
+    expect(find.text('REGISTERED'), findsOneWidget);
+    expect(find.textContaining('Starts in'), findsOneWidget);
+    expect(find.text('Registration closes'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
+  });
+
+  testWidgets('full game has no deadline row', (tester) async {
+    await pumpDetails(tester, 'g2', studentId: '240115');
+
+    expect(find.text('Registration closes'), findsNothing);
+  });
+
+  testWidgets('signed out: "Log in to register"', (tester) async {
+    await pumpDetails(tester, 'g1', studentId: null);
+
+    expect(find.text('Log in to register.'), findsOneWidget);
+    expect(tester.widget<FilledButton>(register).onPressed, isNull);
   });
 }
