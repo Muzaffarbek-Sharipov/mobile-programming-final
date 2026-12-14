@@ -110,7 +110,7 @@ void main() {
     });
 
     testWidgets('a gameId from the Game Page picks that game', (tester) async {
-      await pumpScreen(tester, gameId: 'g3');
+      await pumpScreen(tester, gameId: 'g4');
 
       expect(
         find.descendant(

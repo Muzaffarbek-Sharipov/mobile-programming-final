@@ -445,44 +445,45 @@ class _QuestionCardState extends State<_QuestionCard> {
   }
 }
 
-// Hard-coded for now.
+// Hard-coded for now. Ids and titles match the seed games, so a gameId
+// from the Game Page picks the right one.
 const _sampleGameTitles = {
-  'g3': 'Weekly Zakovat #6',
-  'g4': 'Weekly Zakovat #5',
+  'g4': 'Weekly Zakovat #6',
+  'g5': 'Weekly Zakovat #5',
 };
 
 const _sampleQuestions = [
   Question(
     id: 'q1',
-    gameId: 'g3',
+    gameId: 'g4',
     round: 1,
     text: 'Who wrote "Boburnoma"?',
     answer: 'Zahiriddin Muhammad Babur',
   ),
   Question(
     id: 'q2',
-    gameId: 'g3',
+    gameId: 'g4',
     round: 1,
     text: 'What is the largest ocean on Earth?',
     answer: 'The Pacific Ocean',
   ),
   Question(
     id: 'q3',
-    gameId: 'g3',
+    gameId: 'g4',
     round: 2,
     text: 'Which scholar from Khorezm gave his name to the word "algorithm"?',
     answer: 'Al-Khwarizmi',
   ),
   Question(
     id: 'q4',
-    gameId: 'g3',
+    gameId: 'g4',
     round: 2,
     text: 'How many bones are there in an adult human body?',
     answer: '206',
   ),
   Question(
     id: 'q5',
-    gameId: 'g4',
+    gameId: 'g5',
     round: 1,
     text:
         'Which ruler and astronomer built an observatory in Samarkand '
@@ -491,14 +492,14 @@ const _sampleQuestions = [
   ),
   Question(
     id: 'q6',
-    gameId: 'g4',
+    gameId: 'g5',
     round: 1,
     text: 'What is the chemical symbol for gold?',
     answer: 'Au',
   ),
   Question(
     id: 'q7',
-    gameId: 'g4',
+    gameId: 'g5',
     round: 2,
     text: 'In which year did Uzbekistan become independent?',
     answer: '1991',
