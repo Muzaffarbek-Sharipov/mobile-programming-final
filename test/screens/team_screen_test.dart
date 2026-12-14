@@ -111,7 +111,72 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Night Owls'), findsOneWidget);
-    expect(find.text('1 members · 1 invited'), findsOneWidget);
+    expect(find.text('1 of 6 players · 1 pending'), findsOneWidget);
+    expect(find.text('Gulnora Xolmatova (you)'), findsOneWidget);
+    expect(find.text('PENDING'), findsOneWidget);
+  });
+
+  testWidgets('captain sees members with Captain and Accepted', (tester) async {
+    await pumpTeam(tester, await signedIn('240101'));
+
+    expect(find.text('Bilimdonlar'), findsOneWidget);
+    expect(find.text('4 of 6 players'), findsOneWidget);
+    expect(find.text('Aziza Karimova (you)'), findsOneWidget);
+    expect(find.text('Jasur Aliyev'), findsOneWidget);
+    expect(find.text('CAPTAIN'), findsOneWidget);
+    expect(find.text('ACCEPTED'), findsNWidgets(3));
+    expect(find.text('PENDING'), findsNothing);
+  });
+
+  testWidgets('invited players show as Pending', (tester) async {
+    await pumpTeam(tester, await signedIn('240115'));
+
+    expect(find.text('Mantiq'), findsOneWidget);
+    expect(find.text('2 of 6 players · 1 pending'), findsOneWidget);
+    expect(find.text('Akmal Rustamov'), findsOneWidget);
+    expect(find.text('PENDING'), findsOneWidget);
+  });
+
+  group('invite card', () {
+    // 240117 is invited to Mantiq in the seed data
+    const invited = '240117';
+
+    testWidgets('shows the team, captain and both buttons', (tester) async {
+      await pumpTeam(tester, await signedIn(invited));
+
+      expect(find.text('TEAM INVITE'), findsOneWidget);
+      expect(find.text('Mantiq'), findsOneWidget);
+      expect(
+        find.text('Captain: Javohir Tojiboyev · 2 members'),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(FilledButton, 'Accept'), findsOneWidget);
+      expect(find.widgetWithText(FilledButton, 'Decline'), findsOneWidget);
+      // can still create their own team instead
+      expect(find.widgetWithText(TextFormField, 'Team name'), findsOneWidget);
+    });
+
+    testWidgets('accept joins the team', (tester) async {
+      await pumpTeam(tester, await signedIn(invited));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Accept'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEAM INVITE'), findsNothing);
+      expect(find.text('3 of 6 players'), findsOneWidget);
+      expect(find.text('Akmal Rustamov (you)'), findsOneWidget);
+      expect(find.text('You joined Mantiq'), findsOneWidget);
+    });
+
+    testWidgets('decline removes the card', (tester) async {
+      await pumpTeam(tester, await signedIn(invited));
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Decline'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('TEAM INVITE'), findsNothing);
+      expect(find.text("You're not in a team yet"), findsOneWidget);
+    });
   });
 
   testWidgets('team name is required', (tester) async {

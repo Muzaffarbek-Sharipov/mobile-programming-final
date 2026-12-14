@@ -7,8 +7,9 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../auth/validators.dart';
 import '../dashboard/wireframe_style.dart';
-
-const maxTeamSize = 6;
+import 'invite_card.dart';
+import 'team_people_provider.dart';
+import 'team_view.dart';
 
 class TeamScreen extends ConsumerWidget {
   const TeamScreen({super.key, this.fromRegistration = false});
@@ -24,17 +25,24 @@ class TeamScreen extends ConsumerWidget {
       child: Scaffold(
         appBar: AppBar(title: const Text('Team')),
         body: team == null
-            ? _CreateTeamForm(fromRegistration: fromRegistration)
-            : _TeamSummary(team: team),
+            ? _CreateTeamForm(
+                fromRegistration: fromRegistration,
+                invites: ref.watch(myInvitesProvider),
+              )
+            : TeamView(team: team),
       ),
     );
   }
 }
 
 class _CreateTeamForm extends ConsumerStatefulWidget {
-  const _CreateTeamForm({required this.fromRegistration});
+  const _CreateTeamForm({
+    required this.fromRegistration,
+    required this.invites,
+  });
 
   final bool fromRegistration;
+  final List<Team> invites;
 
   @override
   ConsumerState<_CreateTeamForm> createState() => _CreateTeamFormState();
@@ -115,6 +123,14 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
       child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          for (final team in widget.invites) ...[
+            InviteCard(
+              key: ValueKey(team.id),
+              team: team,
+              fromRegistration: widget.fromRegistration,
+            ),
+            const SizedBox(height: 16),
+          ],
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -206,44 +222,6 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _TeamSummary extends StatelessWidget {
-  const _TeamSummary({required this.team});
-
-  final Team team;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final invited = team.invitedIds.length;
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  team.name,
-                  style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${team.memberIds.length} members'
-                  '${invited > 0 ? ' · $invited invited' : ''}',
-                  style: text.bodyMedium?.copyWith(color: Wf.muted),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
