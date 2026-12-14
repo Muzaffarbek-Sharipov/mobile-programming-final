@@ -64,6 +64,18 @@ typedef _ScoreChange = ({String teamId, int round, int before});
 class GamesNotifier extends StreamNotifier<List<Game>> {
   GameRepository get _repo => ref.read(gameRepositoryProvider);
   Map<String, List<_ScoreChange>> get _undo => ref.read(_undoProvider);
+  DateTime _now() => ref.read(clockProvider)();
+
+  // Score changes of one game run one after another. Without this two quick
+  // taps both read the same old score and one point got lost.
+  final _queues = <String, Future<void>>{};
+
+  Future<void> _inOrder(String gameId, Future<void> Function() change) {
+    final previous = _queues[gameId] ?? Future<void>.value();
+    final next = previous.catchError((_) {}).then((_) => change());
+    _queues[gameId] = next;
+    return next;
+  }
 
   @override
   Stream<List<Game>> build() => ref.watch(gameRepositoryProvider).watchGames();
@@ -72,7 +84,7 @@ class GamesNotifier extends StreamNotifier<List<Game>> {
   /// Throws if a field breaks the rules in [checkGame].
   Future<Game> createGame(Game g) async {
     _requireCoordinator();
-    _throwIfBad(checkGame(g, now: DateTime.now()));
+    _throwIfBad(checkGame(g, now: _now()));
     return _repo.createGame(
       g.copyWith(
         status: GameStatus.upcoming,
@@ -88,7 +100,7 @@ class GamesNotifier extends StreamNotifier<List<Game>> {
   Future<void> updateGame(Game g) async {
     _requireCoordinator();
     final stored = await _game(g.id);
-    _throwIfBad(checkGame(g, now: DateTime.now(), existing: stored));
+    _throwIfBad(checkGame(g, now: _now(), existing: stored));
     await _repo.updateGame(
       g.copyWith(
         status: stored.status,
@@ -136,7 +148,7 @@ class GamesNotifier extends StreamNotifier<List<Game>> {
     if (game.status != GameStatus.upcoming) {
       throw const RepositoryException('This game has already started');
     }
-    if (!DateTime.now().isBefore(game.regDeadline)) {
+    if (!_now().isBefore(game.regDeadline)) {
       throw const RepositoryException('The registration deadline has passed');
     }
     if (game.isFull) {
@@ -214,32 +226,45 @@ class GamesNotifier extends StreamNotifier<List<Game>> {
       'Pass either delta or value, not both',
     );
     _requireCoordinator();
-    final game = await _liveGame(gameId);
-    if (!game.isRegistered(teamId)) {
-      throw const RepositoryException('This team is not in the game');
-    }
-    if (round < 1 || round > game.currentRound) {
-      throw RepositoryException("Round $round hasn't started yet");
-    }
+    return _inOrder(gameId, () async {
+      final game = await _liveGame(gameId);
+      if (!game.isRegistered(teamId)) {
+        throw const RepositoryException('This team is not in the game');
+      }
+      if (round < 1 || round > game.currentRound) {
+        throw RepositoryException("Round $round hasn't started yet");
+      }
 
-    final rounds = game.scores[teamId] ?? const [];
-    final before = round <= rounds.length ? rounds[round - 1] : 0;
-    final after = value ?? before + (delta ?? 0);
-    final clamped = after < 0 ? 0 : after;
-    if (clamped == before) return;
+      final rounds = game.scores[teamId] ?? const [];
+      final before = round <= rounds.length ? rounds[round - 1] : 0;
+      final after = value ?? before + (delta ?? 0);
+      final clamped = after < 0 ? 0 : after;
+      if (clamped == before) return;
 
-    await _repo.setScore(gameId, teamId, round, clamped);
-    (_undo[gameId] ??= []).add((teamId: teamId, round: round, before: before));
+      // Recorded before the write: with Firebase the new score can reach the
+      // screen before setScore returns, and Undo should already be enabled.
+      final change = (teamId: teamId, round: round, before: before);
+      final history = _undo[gameId] ??= [];
+      history.add(change);
+      try {
+        await _repo.setScore(gameId, teamId, round, clamped);
+      } catch (_) {
+        history.remove(change);
+        rethrow;
+      }
+    });
   }
 
   /// Reverts the last score change of this game. Does nothing if there is
   /// nothing to undo.
   Future<void> undo(String gameId) async {
     _requireCoordinator();
-    final history = _undo[gameId];
-    if (history == null || history.isEmpty) return;
-    final last = history.removeLast();
-    await _repo.setScore(gameId, last.teamId, last.round, last.before);
+    return _inOrder(gameId, () async {
+      final history = _undo[gameId];
+      if (history == null || history.isEmpty) return;
+      final last = history.removeLast();
+      await _repo.setScore(gameId, last.teamId, last.round, last.before);
+    });
   }
 
   /// Whether [undo] would do something. Read it after a score change, e.g.
@@ -294,7 +319,12 @@ String? checkGame(Game g, {required DateTime now, Game? existing}) {
   // dates only matter before the game starts
   final upcoming = existing == null || existing.status == GameStatus.upcoming;
   if (upcoming) {
-    if (!g.startTime.isAfter(now)) return 'The start must be in the future';
+    // on game day the start may already be past, fixing the place must
+    // still work, so only a new start time has to be in the future
+    final startChanged = existing == null || g.startTime != existing.startTime;
+    if (startChanged && !g.startTime.isAfter(now)) {
+      return 'The start must be in the future';
+    }
     if (!g.regDeadline.isBefore(g.startTime)) {
       return 'The deadline must be before the start';
     }

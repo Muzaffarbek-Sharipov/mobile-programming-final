@@ -19,6 +19,10 @@ final mockStoreProvider = Provider<MockStore>((ref) {
   return store;
 });
 
+/// The current time. Tests override it to check deadlines without
+/// touching the seed data.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => MockAuthRepository(ref.watch(mockStoreProvider)),
 );
@@ -28,7 +32,10 @@ final teamRepositoryProvider = Provider<TeamRepository>(
 );
 
 final gameRepositoryProvider = Provider<GameRepository>(
-  (ref) => MockGameRepository(ref.watch(mockStoreProvider)),
+  (ref) => MockGameRepository(
+    ref.watch(mockStoreProvider),
+    clock: ref.watch(clockProvider),
+  ),
 );
 
 final questionRepositoryProvider = Provider<QuestionRepository>(

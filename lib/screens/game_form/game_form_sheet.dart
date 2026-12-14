@@ -115,6 +115,7 @@ class _GameFormSheetState extends ConsumerState<GameFormSheet> {
 
   String? _checkStart(DateTime? v) {
     if (_started || v == null) return null;
+    if (v == _editing?.startTime) return null; // unchanged, see checkGame
     if (!v.isAfter(DateTime.now())) return 'Pick a time in the future';
     return null;
   }
