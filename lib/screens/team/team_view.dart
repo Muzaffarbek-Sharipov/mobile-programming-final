@@ -7,9 +7,6 @@ import '../../providers/providers.dart';
 import '../auth/validators.dart';
 import '../dashboard/wireframe_style.dart';
 import 'student_id_field.dart';
-import 'team_people_provider.dart';
-
-const maxTeamSize = Team.maxSize;
 
 class TeamView extends ConsumerWidget {
   const TeamView({super.key, required this.team});
@@ -24,7 +21,6 @@ class TeamView extends ConsumerWidget {
     final users = people.value ?? const <String, AppUser>{};
     final pending = team.invitedIds.length;
     final amCaptain = me != null && team.isCaptain(me.id);
-    final spotsLeft = maxTeamSize - team.memberIds.length - pending;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -41,7 +37,7 @@ class TeamView extends ConsumerWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${team.memberIds.length} of $maxTeamSize players'
+                  '${team.memberIds.length} of ${Team.maxSize} players'
                   '${pending > 0 ? ' · $pending pending' : ''}',
                   style: text.bodyMedium?.copyWith(color: Wf.muted),
                 ),
@@ -78,6 +74,9 @@ class TeamView extends ConsumerWidget {
                     user: users[id],
                     isMe: false,
                     badge: const WfBadge('Pending', onGrey: true),
+                    onCancel: amCaptain
+                        ? () => _cancelInvite(context, ref, id, users[id])
+                        : null,
                   ),
               ],
             ),
@@ -86,11 +85,11 @@ class TeamView extends ConsumerWidget {
           const SizedBox(height: 24),
           Text('Invite players', style: text.titleMedium),
           const SizedBox(height: 8),
-          if (spotsLeft > 0)
+          if (team.spotsLeft > 0)
             _InviteMore(team: team)
           else
             Text(
-              'The team is full ($maxTeamSize players with invites).',
+              'The team is full (${Team.maxSize} players with invites).',
               style: text.bodyMedium?.copyWith(color: Wf.muted),
             ),
         ],
@@ -121,6 +120,27 @@ class TeamView extends ConsumerWidget {
     await _run(
       context,
       () => ref.read(teamsProvider.notifier).removeMember(team.id, userId),
+    );
+  }
+
+  Future<void> _cancelInvite(
+    BuildContext context,
+    WidgetRef ref,
+    String userId,
+    AppUser? user,
+  ) async {
+    final name = user?.name ?? 'this player';
+    final ok = await _confirm(
+      context,
+      title: 'Cancel the invite for $name?',
+      message: 'Their spot opens up for someone else.',
+      action: 'Cancel invite',
+      dismiss: 'Keep',
+    );
+    if (!ok || !context.mounted) return;
+    await _run(
+      context,
+      () => ref.read(teamsProvider.notifier).cancelInvite(team.id, userId),
     );
   }
 
@@ -160,6 +180,7 @@ Future<bool> _confirm(
   required String title,
   required String message,
   required String action,
+  String dismiss = 'Cancel',
 }) async {
   final ok = await showDialog<bool>(
     context: context,
@@ -169,7 +190,7 @@ Future<bool> _confirm(
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
+          child: Text(dismiss),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
@@ -210,19 +231,19 @@ class _InviteMoreState extends ConsumerState<_InviteMore> {
     super.dispose();
   }
 
-  Future<String?> _problem(String id) async {
+  String? _problem(String id) {
     final error = Validators.studentId(id);
     if (error != null) return error;
     if (id == ref.read(authProvider).value?.studentId) {
       return "That's you, you're in the team already";
     }
-    return inviteeProblem(ref, id, team: widget.team);
+    return null;
   }
 
   Future<void> _invite() async {
     final id = _studentId.text.trim();
     setState(() => _busy = true);
-    var error = await _problem(id);
+    var error = _problem(id);
     if (error == null) {
       try {
         await ref.read(teamsProvider.notifier).invite(widget.team.id, id);
@@ -258,12 +279,14 @@ class _PersonTile extends StatelessWidget {
     required this.isMe,
     required this.badge,
     this.onRemove,
+    this.onCancel,
   });
 
   final AppUser? user;
   final bool isMe;
   final Widget badge;
   final VoidCallback? onRemove;
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -293,6 +316,12 @@ class _PersonTile extends StatelessWidget {
               tooltip: 'Remove $name',
               icon: const Icon(Icons.person_remove_outlined),
               onPressed: onRemove,
+            ),
+          if (onCancel != null)
+            IconButton(
+              tooltip: 'Cancel invite for $name',
+              icon: const Icon(Icons.close),
+              onPressed: onCancel,
             ),
         ],
       ),

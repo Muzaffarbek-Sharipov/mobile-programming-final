@@ -8,7 +8,7 @@ import '../auth/validators.dart';
 import '../dashboard/wireframe_style.dart';
 import 'invite_card.dart';
 import 'student_id_field.dart';
-import 'team_people_provider.dart';
+import 'my_invites_provider.dart';
 import 'team_view.dart';
 
 class TeamScreen extends ConsumerWidget {
@@ -72,8 +72,8 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
       return "That's you, you're in the team already";
     }
     // the captain takes one spot
-    if (_invites.length >= maxTeamSize - 1) {
-      return 'A team has at most $maxTeamSize players';
+    if (_invites.length >= Team.maxSize - 1) {
+      return 'A team has at most ${Team.maxSize} players';
     }
     return null;
   }
@@ -83,7 +83,11 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
     var error = _checkInvite(id);
     if (error == null) {
       setState(() => _checking = true);
-      error = await inviteeProblem(ref, id);
+      try {
+        await ref.read(teamsProvider.notifier).lookUpInvitee(id);
+      } on RepositoryException catch (e) {
+        error = e.message;
+      }
       if (!mounted) return;
     }
     setState(() {
@@ -185,7 +189,7 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
           ),
           const SizedBox(height: 12),
           Text(
-            'Players: ${_invites.length + 1} / $maxTeamSize (you + invites)',
+            'Players: ${_invites.length + 1} / ${Team.maxSize} (you + invites)',
             style: text.bodySmall?.copyWith(color: Wf.muted),
           ),
           if (_invites.isNotEmpty) ...[
