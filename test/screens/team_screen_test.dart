@@ -331,6 +331,43 @@ void main() {
       expect(find.text('Jasur Aliyev'), findsOneWidget);
     });
 
+    // Mantiq: captain 240115, member 240116, 240117 invited
+    testWidgets('captain cancels a pending invite', (tester) async {
+      final container = await signedIn('240115');
+      await pumpTeam(tester, container);
+      expect(find.text('2 of 6 players · 1 pending'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Cancel invite for Akmal Rustamov'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Cancel the invite for Akmal Rustamov?'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.text('Keep'));
+      await tester.pumpAndSettle();
+      expect(find.text('Akmal Rustamov'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Cancel invite for Akmal Rustamov'));
+      await tester.pumpAndSettle();
+      await confirm(tester, 'Cancel invite');
+
+      expect(find.text('Akmal Rustamov'), findsNothing);
+      expect(find.text('2 of 6 players'), findsOneWidget);
+      final mantiq = container
+          .read(teamsProvider)
+          .value!
+          .firstWhere((t) => t.name == 'Mantiq');
+      expect(mantiq.invitedIds, isEmpty);
+    });
+
+    testWidgets('members can\'t cancel invites', (tester) async {
+      await pumpTeam(tester, await signedIn('240116'));
+
+      expect(find.text('Akmal Rustamov'), findsOneWidget);
+      expect(find.byTooltip('Cancel invite for Akmal Rustamov'), findsNothing);
+    });
+
     testWidgets('captain invites more players until the team is full', (
       tester,
     ) async {
