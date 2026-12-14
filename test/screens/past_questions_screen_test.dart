@@ -55,4 +55,83 @@ void main() {
     expect(find.text('Zahiriddin Muhammad Babur'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  group('filters', () {
+    Future<void> pumpScreen(
+      WidgetTester tester, {
+      String? gameId,
+      double width = 360,
+    }) async {
+      tester.view.physicalSize = Size(width, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(home: PastQuestionsScreen(gameId: gameId)),
+      );
+    }
+
+    testWidgets('search, game and date controls are shown', (tester) async {
+      await pumpScreen(tester);
+
+      expect(find.widgetWithText(TextField, 'Search questions'), findsOne);
+      expect(find.text('Game · All'), findsOneWidget);
+      expect(find.text('Date'), findsOneWidget);
+      expect(find.text('Clear filters'), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('controls hold their state and Clear filters resets them', (
+      tester,
+    ) async {
+      await pumpScreen(tester);
+
+      await tester.enterText(find.byType(TextField), 'ocean');
+      await tester.pump();
+      expect(find.text('Clear filters'), findsOneWidget);
+
+      await tester.tap(find.byKey(const ValueKey('game-filter')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Weekly Zakovat #5').last);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('game-filter')),
+          matching: find.text('Weekly Zakovat #5'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('ocean'), findsOneWidget);
+
+      await tester.tap(find.text('Clear filters'));
+      await tester.pumpAndSettle();
+      expect(find.text('Game · All'), findsOneWidget);
+      expect(find.text('ocean'), findsNothing);
+      expect(find.text('Clear filters'), findsNothing);
+    });
+
+    testWidgets('a gameId from the Game Page picks that game', (tester) async {
+      await pumpScreen(tester, gameId: 'g3');
+
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('game-filter')),
+          matching: find.text('Weekly Zakovat #6'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Game · All'), findsNothing);
+      expect(find.text('Clear filters'), findsOneWidget);
+    });
+
+    testWidgets('Date opens the date range picker', (tester) async {
+      // The picker's own header needs more room than a phone with the wide test
+      // font.
+      await pumpScreen(tester, width: 480);
+
+      await tester.tap(find.text('Date'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DateRangePickerDialog), findsOneWidget);
+      expect(find.text('Games played between'), findsOneWidget);
+    });
+  });
 }
