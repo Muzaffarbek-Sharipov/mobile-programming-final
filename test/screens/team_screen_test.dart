@@ -173,6 +173,46 @@ void main() {
     // 240117 is invited to Mantiq in the seed data
     const invited = '240117';
 
+    testWidgets('accepting from registration pops the joined team', (
+      tester,
+    ) async {
+      final container = await signedIn(invited);
+      Object? result;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => TextButton(
+                onPressed: () async {
+                  result = await Navigator.push(
+                    context,
+                    MaterialPageRoute<Team>(
+                      builder: (_) => const TeamScreen(fromRegistration: true),
+                    ),
+                  );
+                },
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Accept'));
+      await tester.pumpAndSettle();
+
+      final team = result as Team;
+      expect(team.name, 'Mantiq');
+      expect(team.memberIds, contains('u17'));
+      expect(team.invitedIds, isNot(contains('u17')));
+      expect(find.text('open'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('shows the team, captain and both buttons', (tester) async {
       await pumpTeam(tester, await signedIn(invited));
 

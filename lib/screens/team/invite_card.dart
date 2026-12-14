@@ -29,21 +29,25 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
     final teams = ref.read(teamsProvider.notifier);
+    final myId = ref.read(authProvider).value?.id;
     final team = widget.team;
+    final fromRegistration = widget.fromRegistration;
 
+    // After accepting, the screen swaps to the team view and this card is
+    // gone, so nothing below the await may touch ref or widget.
     try {
       if (accept) {
         await teams.acceptInvite(team.id);
         messenger.showSnackBar(
           SnackBar(content: Text('You joined ${team.name}')),
         );
-        if (widget.fromRegistration) {
-          final joined = ref
-              .read(teamsProvider)
-              .value
-              ?.where((t) => t.id == team.id)
-              .firstOrNull;
-          navigator.pop(joined ?? team);
+        if (fromRegistration) {
+          navigator.pop(
+            team.copyWith(
+              memberIds: [...team.memberIds, ?myId],
+              invitedIds: team.invitedIds.where((id) => id != myId).toList(),
+            ),
+          );
         }
       } else {
         await teams.declineInvite(team.id);
