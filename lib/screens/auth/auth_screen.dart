@@ -53,8 +53,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   void _setMode(_Mode mode) {
+    // reset() clears the error messages but also the fields, keep what
+    // was already typed
+    final id = _studentId.text;
+    final password = _password.text;
     setState(() => _mode = mode);
     _formKey.currentState?.reset();
+    _studentId.text = id;
+    _password.text = password;
   }
 
   Future<void> _submit() async {

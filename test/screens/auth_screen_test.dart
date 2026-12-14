@@ -51,6 +51,49 @@ void main() {
     expect(find.text('Faculty'), findsNothing);
   });
 
+  testWidgets('switching mode keeps the typed ID and password', (tester) async {
+    String fieldText(String label) => tester
+        .widget<EditableText>(
+          find.descendant(
+            of: find.widgetWithText(TextFormField, label),
+            matching: find.byType(EditableText),
+          ),
+        )
+        .controller
+        .text;
+
+    await pumpAuth(tester);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Student ID'),
+      '240412',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'Password'),
+      'secret1',
+    );
+
+    await tester.tap(find.text('Sign up'));
+    await tester.pumpAndSettle();
+    expect(fieldText('Student ID'), '240412');
+    expect(fieldText('Password'), 'secret1');
+
+    await tester.tap(find.text('Log in').first);
+    await tester.pumpAndSettle();
+    expect(fieldText('Student ID'), '240412');
+    expect(fieldText('Password'), 'secret1');
+  });
+
+  testWidgets('switching mode clears old error messages', (tester) async {
+    await pumpAuth(tester);
+    await tester.tap(submit);
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your student ID'), findsOneWidget);
+
+    await tester.tap(find.text('Sign up'));
+    await tester.pumpAndSettle();
+    expect(find.text('Enter your student ID'), findsNothing);
+  });
+
   testWidgets('sign up adds name, faculty and contact', (tester) async {
     await pumpAuth(tester);
 
