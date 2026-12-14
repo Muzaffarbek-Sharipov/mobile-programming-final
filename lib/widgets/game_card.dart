@@ -100,8 +100,9 @@ class _DateBox extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Container(
-      width: 52,
-      height: 56,
+      // grows with the text size instead of a fixed height
+      constraints: const BoxConstraints(minWidth: 52, minHeight: 56),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: Wf.fill,

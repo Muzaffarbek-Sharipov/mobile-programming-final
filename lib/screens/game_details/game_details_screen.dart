@@ -28,7 +28,17 @@ class GameDetailsScreen extends ConsumerWidget {
 
     return WfTheme(
       child: Scaffold(
-        appBar: AppBar(title: const Text('Game details')),
+        appBar: AppBar(
+          // chevron like the wireframes and the Game Page
+          leading: Navigator.canPop(context)
+              ? IconButton(
+                  icon: const Icon(Icons.chevron_left, size: 32),
+                  tooltip: 'Back',
+                  onPressed: () => Navigator.maybePop(context),
+                )
+              : null,
+          title: const Text('Game details'),
+        ),
         body: switch (games) {
           AsyncData() when game == null => const EmptyState(
             icon: Icons.search_off,
@@ -73,10 +83,12 @@ class _Details extends ConsumerWidget {
     final teams = ref.watch(teamsProvider).value ?? const <Team>[];
     final names = {for (final t in teams) t.id: t.name};
     final registered = myTeam != null && game.isRegistered(myTeam.id);
-    final upcoming = game.status == GameStatus.upcoming;
     final count = game.registeredTeamIds.length;
+    final badge = StatusChip.badgeFor(game, registered: registered);
+    // the wireframes drop the deadline once you are in or the game is full
+    final showDeadline = badge == GameBadge.open || badge == GameBadge.closed;
 
-    final note = switch (StatusChip.badgeFor(game, registered: registered)) {
+    final note = switch (badge) {
       GameBadge.registered => 'You are in. ${myTeam!.name} is registered.',
       GameBadge.full =>
         'All ${game.teamLimit} spots are taken. '
@@ -130,17 +142,20 @@ class _Details extends ConsumerWidget {
                   icon: Icons.groups_outlined,
                   label: '$count / ${game.teamLimit} teams registered',
                   value: registered ? _startsIn() : null,
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      value: game.teamLimit == 0
-                          ? 0
-                          : (count / game.teamLimit).clamp(0.0, 1.0),
-                      minHeight: 6,
-                    ),
-                  ),
+                  // registered: "Starts in 5 days" instead of the bar
+                  child: registered
+                      ? null
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: game.teamLimit == 0
+                                ? 0
+                                : (count / game.teamLimit).clamp(0.0, 1.0),
+                            minHeight: 6,
+                          ),
+                        ),
                 ),
-                if (upcoming)
+                if (showDeadline)
                   InfoRow(
                     icon: Icons.schedule,
                     label: 'Registration closes',
@@ -301,7 +316,8 @@ class _RegisterBarState extends ConsumerState<_RegisterBar> {
       _ when registered => ('Registered ✓', null, null),
       _ when game.isFull => ('Full', null, null),
       _ when !game.isRegistrationOpen => ('Registration closed', null, null),
-      _ when me == null || me.isCoordinator => (
+      _ when me == null => ('Register', null, 'Log in to register.'),
+      _ when me.isCoordinator => (
         'Register',
         null,
         'Only students can register.',
