@@ -42,11 +42,41 @@ class QuestionsNotifier extends StreamNotifier<List<Question>> {
   }
 
   /// Adds a question to a game (coordinator). Returns it with its new id.
-  Future<Question> addQuestion(Question q) => _repo.addQuestion(q);
+  Future<Question> addQuestion(Question q) async {
+    _check(q);
+    return _repo.addQuestion(q);
+  }
 
-  /// Saves an edited question or answer.
-  Future<void> updateQuestion(Question q) => _repo.updateQuestion(q);
+  /// Saves an edited question or answer (coordinator).
+  Future<void> updateQuestion(Question q) async {
+    _check(q);
+    await _repo.updateQuestion(q);
+  }
 
-  /// Deletes a question.
-  Future<void> deleteQuestion(String id) => _repo.deleteQuestion(id);
+  /// Deletes a question (coordinator).
+  Future<void> deleteQuestion(String id) async {
+    _requireCoordinator();
+    await _repo.deleteQuestion(id);
+  }
+
+  void _check(Question q) {
+    _requireCoordinator();
+    if (q.text.trim().isEmpty) {
+      throw const RepositoryException('Enter the question');
+    }
+    final game = ref
+        .read(gamesProvider)
+        .value
+        ?.where((g) => g.id == q.gameId)
+        .firstOrNull;
+    if (game != null && (q.round < 1 || q.round > game.roundCount)) {
+      throw RepositoryException('This game has ${game.roundCount} rounds');
+    }
+  }
+
+  void _requireCoordinator() {
+    if (!currentUserOrThrow(ref).isCoordinator) {
+      throw const RepositoryException('Only coordinators can do this');
+    }
+  }
 }

@@ -1,4 +1,8 @@
 class Team {
+  /// Players per team, the captain included. Pending invites take a spot
+  /// too, so a captain can't invite ten people and wait.
+  static const maxSize = 6;
+
   final String id;
   final String name;
   final String captainId;
@@ -16,6 +20,9 @@ class Team {
   bool isCaptain(String userId) => captainId == userId;
   bool hasMember(String userId) => memberIds.contains(userId);
   bool isInvited(String userId) => invitedIds.contains(userId);
+
+  /// Free spots, counting pending invites as taken.
+  int get spotsLeft => maxSize - memberIds.length - invitedIds.length;
 
   Team copyWith({
     String? name,

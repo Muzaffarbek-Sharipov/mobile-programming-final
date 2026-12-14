@@ -22,6 +22,21 @@ final myTeamProvider = Provider<Team?>((ref) {
   return null;
 });
 
+/// Members and invited players of a team, by user id. Reloads when the team
+/// changes. Use it to show names instead of ids.
+final teamMembersProvider = FutureProvider.autoDispose
+    .family<Map<String, AppUser>, String>((ref, teamId) async {
+      final teams = ref.watch(teamsProvider).value ?? const <Team>[];
+      final team = teams.where((t) => t.id == teamId).firstOrNull;
+      if (team == null) return const {};
+
+      final users = await ref.read(authRepositoryProvider).getUsers([
+        ...team.memberIds,
+        ...team.invitedIds,
+      ]);
+      return {for (final u in users) u.id: u};
+    });
+
 class TeamsNotifier extends StreamNotifier<List<Team>> {
   TeamRepository get _teams => ref.read(teamRepositoryProvider);
   AuthRepository get _users => ref.read(authRepositoryProvider);
@@ -31,11 +46,28 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
 
   /// Creates a team with the current user as captain and invites the given
   /// student IDs. Returns the new team.
+  ///
+  /// Throws if the user is already in a team, or any invitee can't join
+  /// (see [lookUpInvitee]).
   Future<Team> createTeam(String name, List<String> inviteStudentIds) async {
     final me = currentUserOrThrow(ref);
+    if (me.isCoordinator) {
+      throw const RepositoryException("Coordinators can't create teams");
+    }
+    if (me.hasTeam) {
+      throw const RepositoryException('You are already in a team');
+    }
+    final ids = inviteStudentIds.map((id) => id.trim()).toSet();
+    if (ids.length + 1 > Team.maxSize) {
+      throw const RepositoryException(
+        'A team has at most ${Team.maxSize} players',
+      );
+    }
+
     final invited = <String>[];
-    for (final studentId in inviteStudentIds) {
-      invited.add((await _userByStudentId(studentId)).id);
+    for (final studentId in ids) {
+      if (studentId == me.studentId) continue;
+      invited.add((await lookUpInvitee(studentId)).id);
     }
 
     final team = await _teams.createTeam(
@@ -47,31 +79,90 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
         invitedIds: invited,
       ),
     );
+    await _dropOtherInvites(me.id, keep: team.id);
+    // Saving the user goes last: it flips myTeamProvider, and the Team
+    // screen swaps to the team view right after that.
     await _users.updateUser(me.copyWith(teamId: team.id));
     return team;
   }
 
-  /// Invites a student to the team by their student ID.
+  /// Finds the student behind a student ID and checks they can be invited:
+  /// they exist, aren't a coordinator and aren't in a team yet. Pass
+  /// [teamId] when inviting into an existing team to also catch "already
+  /// in your team" and "already invited".
+  ///
+  /// The create form calls this when a chip is added, so the error shows
+  /// right under the field.
+  Future<AppUser> lookUpInvitee(String studentId, {String? teamId}) async {
+    final id = studentId.trim();
+    final user = await _users.findByStudentId(id);
+    if (user == null) throw RepositoryException('No student with ID $id');
+    if (user.isCoordinator) {
+      throw const RepositoryException("Coordinators can't join teams");
+    }
+    if (teamId != null) {
+      final team = await _team(teamId);
+      if (team.hasMember(user.id)) {
+        throw RepositoryException('${user.name} is already in your team');
+      }
+      if (team.isInvited(user.id)) {
+        throw RepositoryException('${user.name} is already invited');
+      }
+    }
+    if (user.hasTeam) {
+      throw RepositoryException('${user.name} is already in a team');
+    }
+    return user;
+  }
+
+  /// Invites a student to the team by their student ID. Captain only, and
+  /// only while the team has a free spot.
   Future<void> invite(String teamId, String studentId) async {
     final team = await _team(teamId);
-    final user = await _userByStudentId(studentId);
-    if (team.isInvited(user.id) || team.hasMember(user.id)) return;
+    _requireCaptain(team);
+    final user = await lookUpInvitee(studentId, teamId: teamId);
+    if (team.spotsLeft <= 0) {
+      throw const RepositoryException(
+        'The team is full (${Team.maxSize} players with invites)',
+      );
+    }
     await _teams.updateTeam(
       team.copyWith(invitedIds: [...team.invitedIds, user.id]),
     );
   }
 
-  /// The current user joins a team they were invited to.
+  /// Takes back an invite that wasn't answered yet. Captain only.
+  Future<void> cancelInvite(String teamId, String userId) async {
+    final team = await _team(teamId);
+    _requireCaptain(team);
+    await _teams.updateTeam(
+      team.copyWith(
+        invitedIds: team.invitedIds.where((id) => id != userId).toList(),
+      ),
+    );
+  }
+
+  /// The current user joins a team they were invited to. Their other
+  /// invites are dropped.
   Future<void> acceptInvite(String teamId) async {
     final me = currentUserOrThrow(ref);
     final team = await _team(teamId);
+    if (!team.isInvited(me.id)) {
+      throw const RepositoryException('This invite is no longer valid');
+    }
+    if (me.hasTeam) {
+      throw const RepositoryException(
+        'Leave your current team before joining another one',
+      );
+    }
     await _teams.updateTeam(
       team.copyWith(
         memberIds: [...team.memberIds, me.id],
         invitedIds: team.invitedIds.where((id) => id != me.id).toList(),
       ),
     );
-    await _users.updateUser(me.copyWith(teamId: teamId));
+    await _dropOtherInvites(me.id, keep: teamId);
+    await _users.updateUser(me.copyWith(teamId: teamId)); // last, see above
   }
 
   /// The current user says no to an invite.
@@ -85,9 +176,16 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
     );
   }
 
-  /// Takes a member out of the team (the captain does this).
+  /// Takes a member out of the team. Captain only, and the captain can't
+  /// remove themselves (they use [leaveTeam]).
   Future<void> removeMember(String teamId, String userId) async {
     final team = await _team(teamId);
+    _requireCaptain(team);
+    if (team.isCaptain(userId)) {
+      throw const RepositoryException(
+        "You can't remove yourself, use Leave team",
+      );
+    }
     await _teams.updateTeam(
       team.copyWith(
         memberIds: team.memberIds.where((id) => id != userId).toList(),
@@ -104,6 +202,9 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
   Future<void> leaveTeam(String teamId) async {
     final me = currentUserOrThrow(ref);
     final team = await _team(teamId);
+    if (!team.hasMember(me.id)) {
+      throw const RepositoryException("You're not in this team");
+    }
     final rest = team.memberIds.where((id) => id != me.id).toList();
 
     if (rest.isEmpty) {
@@ -119,17 +220,35 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
     await _users.updateUser(me.copyWith(clearTeam: true));
   }
 
+  void _requireCaptain(Team team) {
+    final me = currentUserOrThrow(ref);
+    if (!team.isCaptain(me.id)) {
+      throw const RepositoryException('Only the captain can do this');
+    }
+  }
+
+  // Once someone is in a team, invites from other teams are just taking up
+  // spots there. Each team is read again before saving so we don't write
+  // back an old copy.
+  Future<void> _dropOtherInvites(String userId, {required String keep}) async {
+    final others = [
+      for (final t in state.value ?? const <Team>[])
+        if (t.id != keep && t.isInvited(userId)) t.id,
+    ];
+    for (final id in others) {
+      final team = await _teams.getTeam(id);
+      if (team == null) continue;
+      await _teams.updateTeam(
+        team.copyWith(
+          invitedIds: team.invitedIds.where((i) => i != userId).toList(),
+        ),
+      );
+    }
+  }
+
   Future<Team> _team(String id) async {
     final team = await _teams.getTeam(id);
     if (team == null) throw const RepositoryException('Team not found');
     return team;
-  }
-
-  Future<AppUser> _userByStudentId(String studentId) async {
-    final user = await _users.findByStudentId(studentId);
-    if (user == null) {
-      throw RepositoryException('No student with ID ${studentId.trim()}');
-    }
-    return user;
   }
 }

@@ -145,21 +145,16 @@ void main() {
 
   group('games', () {
     test('register the current team', () async {
-      await logIn('240112'); // NUU Owls, not in g1 yet
+      await logIn('240112'); // NUU Owls captain, not in g1 yet
       await games().register('g1');
       await settle();
       expect(game('g1').registeredTeamIds, contains('t4'));
     });
 
-    test('register without a team', () async {
-      await logIn('240118');
-      expect(
-        games().register('g1'),
-        throwsMessage('Create or join a team first'),
-      );
-    });
-
     test('start, set round, end', () async {
+      await logIn('100001');
+      await games().endGame('g3'); // only one game can be live
+      await settle();
       await games().startGame('g1');
       await settle();
       expect(game('g1').status, GameStatus.live);
@@ -179,6 +174,8 @@ void main() {
     });
 
     test('updateScore with delta and value, then undo', () async {
+      await logIn('100001');
+      await games().setRound('g3', 3);
       await settle();
       expect(game('g3').totalFor('t1'), 6);
       expect(games().canUndo('g3'), isFalse);
@@ -200,6 +197,7 @@ void main() {
     });
 
     test('scores stop at zero', () async {
+      await logIn('100001');
       await games().updateScore('g3', 't4', 2, delta: -5);
       await settle();
       expect(game('g3').scores['t4'], [4, 0]);
@@ -207,10 +205,236 @@ void main() {
     });
 
     test('ending a game clears its undo history', () async {
+      await logIn('100001');
       await games().updateScore('g3', 't1', 2, delta: 1);
       expect(games().canUndo('g3'), isTrue);
       await games().endGame('g3');
       expect(games().canUndo('g3'), isFalse);
+    });
+
+    test('create and edit go through the same checks', () async {
+      await logIn('100001');
+      final start = DateTime.now().add(const Duration(days: 3));
+      final draft = Game(
+        id: '',
+        title: 'Winter Cup',
+        place: 'Room 101',
+        startTime: start,
+        regDeadline: start.subtract(const Duration(days: 1)),
+        teamLimit: 8,
+        roundCount: 3,
+      );
+
+      final created = await games().createGame(draft);
+      await settle();
+      expect(game(created.id).status, GameStatus.upcoming);
+
+      expect(
+        games().createGame(draft.copyWith(teamLimit: 1)),
+        throwsMessage('Team limit must be between 2 and 50'),
+      );
+      expect(
+        games().createGame(draft.copyWith(roundCount: 11)),
+        throwsMessage('Rounds must be between 1 and 10'),
+      );
+      expect(
+        games().createGame(draft.copyWith(regDeadline: start)),
+        throwsMessage('The deadline must be before the start'),
+      );
+      expect(
+        games().createGame(
+          draft.copyWith(startTime: DateTime.now().subtract(Duration.zero)),
+        ),
+        throwsMessage('The start must be in the future'),
+      );
+
+      // the form can't wipe registrations, and the limit can't go below them
+      await games().updateGame(
+        game('g1').copyWith(title: 'Renamed', registeredTeamIds: const []),
+      );
+      await settle();
+      expect(game('g1').title, 'Renamed');
+      expect(game('g1').registeredTeamIds, hasLength(3));
+      expect(
+        games().updateGame(game('g1').copyWith(teamLimit: 2)),
+        throwsMessage(
+          "3 teams are already registered, the limit can't be lower",
+        ),
+      );
+    });
+  });
+
+  group('register rules', () {
+    test('only the captain registers', () async {
+      await logIn('240102'); // in Bilimdonlar, not captain
+      expect(
+        games().register('g1'),
+        throwsMessage('Only the team captain can register the team'),
+      );
+    });
+
+    test('no team, coordinator', () async {
+      await logIn('240118');
+      expect(
+        games().register('g1'),
+        throwsMessage('Create or join a team first'),
+      );
+      await auth().signOut();
+      await logIn('100001');
+      expect(games().register('g1'), throwsMessage("Coordinators don't play"));
+    });
+
+    test('already registered, full, started', () async {
+      await logIn('240101'); // Bilimdonlar is in g1 and g2
+      expect(
+        games().register('g1'),
+        throwsMessage('Your team is already registered'),
+      );
+
+      await auth().signOut();
+      await logIn('240115'); // Mantiq captain
+      expect(games().register('g2'), throwsMessage('Sorry, this game is full'));
+
+      await auth().signOut();
+      await logIn('240118');
+      await teams().createTeam('Late Team', []);
+      expect(
+        games().register('g3'),
+        throwsMessage('This game has already started'),
+      );
+    });
+
+    test('deadline passed', () async {
+      final store = container.read(mockStoreProvider);
+      store.games['g1'] = store.games['g1']!.copyWith(
+        regDeadline: DateTime.now().subtract(const Duration(minutes: 1)),
+      );
+      await logIn('240112');
+      expect(
+        games().register('g1'),
+        throwsMessage('The registration deadline has passed'),
+      );
+    });
+  });
+
+  group('game control rules', () {
+    test('students can not manage games', () async {
+      await logIn('240101');
+      for (final call in [
+        () => games().startGame('g1'),
+        () => games().endGame('g3'),
+        () => games().updateScore('g3', 't1', 1, delta: 1),
+        () => games().deleteGame('g4'),
+      ]) {
+        expect(call(), throwsMessage('Only coordinators can do this'));
+      }
+    });
+
+    test('one live game at a time, needs teams', () async {
+      await logIn('100001');
+      expect(
+        games().startGame('g1'),
+        throwsMessage('"NUU Zakovat Cup: Autumn Final" is still live'),
+      );
+
+      await games().endGame('g3');
+      final store = container.read(mockStoreProvider);
+      store.games['g1'] = store.games['g1']!.copyWith(
+        registeredTeamIds: const [],
+      );
+      expect(
+        games().startGame('g1'),
+        throwsMessage('No teams are registered yet'),
+      );
+    });
+
+    test('scoring only in started rounds of a live game', () async {
+      await logIn('100001');
+      expect(
+        games().updateScore('g3', 't1', 3, delta: 1),
+        throwsMessage("Round 3 hasn't started yet"),
+      );
+      expect(
+        games().updateScore('g4', 't1', 1, delta: 1),
+        throwsMessage('This game is not live'),
+      );
+      expect(
+        games().deleteGame('g3'),
+        throwsMessage('End the game before deleting it'),
+      );
+    });
+  });
+
+  group('team rules', () {
+    test('one team per student', () async {
+      await logIn('240101');
+      expect(
+        teams().createTeam('Second', []),
+        throwsMessage('You are already in a team'),
+      );
+      await auth().signOut();
+      await logIn('240115');
+      expect(
+        teams().invite('t5', '240101'),
+        throwsMessage('Aziza Karimova is already in a team'),
+      );
+    });
+
+    test('only the captain invites and removes', () async {
+      await logIn('240102');
+      expect(
+        teams().invite('t1', '240118'),
+        throwsMessage('Only the captain can do this'),
+      );
+      expect(
+        teams().removeMember('t1', 'u03'),
+        throwsMessage('Only the captain can do this'),
+      );
+
+      await auth().signOut();
+      await logIn('240101');
+      expect(
+        teams().removeMember('t1', 'u01'),
+        throwsMessage("You can't remove yourself, use Leave team"),
+      );
+    });
+
+    test(
+      'pending invites count towards the limit, captain can cancel',
+      () async {
+        await logIn('240101'); // Bilimdonlar has 4 players
+        await teams().invite('t1', '240118');
+        await teams().invite('t1', '240119');
+        expect(
+          teams().invite('t1', '240120'),
+          throwsMessage('The team is full (6 players with invites)'),
+        );
+
+        await teams().cancelInvite('t1', 'u19');
+        await teams().invite('t1', '240120');
+        await settle();
+        expect(container.read(myTeamProvider)?.invitedIds, ['u18', 'u20']);
+      },
+    );
+
+    test('joining a team drops the other invites', () async {
+      await logIn('240101');
+      await teams().invite('t1', '240117'); // also invited to Mantiq
+      await auth().signOut();
+
+      await logIn('240117');
+      await teams().acceptInvite('t1');
+      await settle();
+
+      final mantiq = container
+          .read(teamsProvider)
+          .value!
+          .firstWhere((t) => t.id == 't5');
+      expect(mantiq.invitedIds, isNot(contains('u17')));
+      expect(
+        teams().acceptInvite('t5'),
+        throwsMessage('This invite is no longer valid'),
+      );
     });
   });
 
@@ -264,6 +488,21 @@ void main() {
 
       await notifier.deleteQuestion(q.id);
       expect(await questions(), hasLength(30));
+
+      expect(
+        notifier.addQuestion(
+          const Question(id: '', gameId: 'g1', round: 4, text: 'X', answer: ''),
+        ),
+        throwsMessage('This game has 3 rounds'),
+      );
+    });
+
+    test('students can not change questions', () async {
+      await logIn('240101');
+      expect(
+        container.read(questionsProvider.notifier).deleteQuestion('q01'),
+        throwsMessage('Only coordinators can do this'),
+      );
     });
   });
 }
