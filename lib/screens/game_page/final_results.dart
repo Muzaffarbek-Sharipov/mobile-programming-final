@@ -16,10 +16,13 @@ String? medalFor(int rank) => switch (rank) {
 /// the left, 1st in the middle, 3rd on the right
 /// (wireframe "S6 · Final results").
 class FinalPodium extends StatelessWidget {
-  const FinalPodium({super.key, required this.leaderboard});
+  const FinalPodium({super.key, required this.leaderboard, this.myTeamId});
 
   /// The whole sorted leaderboard; only the first three are shown.
   final List<LeaderboardEntry> leaderboard;
+
+  /// The current user's team gets a YOU badge if it is on the podium.
+  final String? myTeamId;
 
   @override
   Widget build(BuildContext context) {
@@ -55,6 +58,7 @@ class FinalPodium extends StatelessWidget {
                       key: ValueKey('podium-${place.entry.teamId}'),
                       entry: place.entry,
                       height: place.height,
+                      isMine: place.entry.teamId == myTeamId,
                     ),
                   ),
                 ],
@@ -69,10 +73,16 @@ class FinalPodium extends StatelessWidget {
 
 /// One team on the podium: medal, name, points and the block with its place.
 class _PodiumPlace extends StatelessWidget {
-  const _PodiumPlace({super.key, required this.entry, required this.height});
+  const _PodiumPlace({
+    super.key,
+    required this.entry,
+    required this.height,
+    required this.isMine,
+  });
 
   final LeaderboardEntry entry;
   final double height;
+  final bool isMine;
 
   @override
   Widget build(BuildContext context) {
@@ -105,6 +115,10 @@ class _PodiumPlace extends StatelessWidget {
           '${entry.total} pts',
           style: text.bodyMedium?.copyWith(color: Wf.muted),
         ),
+        if (isMine) ...[
+          const SizedBox(height: 4),
+          const WfBadge('You', dark: true),
+        ],
         const SizedBox(height: 8),
         Container(
           height: height,
