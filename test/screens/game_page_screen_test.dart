@@ -13,6 +13,9 @@ import 'package:zakovat_club/screens/game_page/leaderboard_row.dart';
 
 /// Opens the Game Page of [gameId] on the seed data, on a 360 x 800 phone.
 /// Logs in as [studentId] first when given. Returns the provider container.
+///
+/// Score, round and end-game changes are coordinator only, so tests that
+/// make them log in as the seed coordinator ([_coordinator]).
 Future<ProviderContainer> _pumpGame(
   WidgetTester tester,
   String gameId, {
@@ -54,6 +57,8 @@ List<String> _rowOrder(WidgetTester tester) => [
   ))
     row.entry.teamId,
 ];
+
+const _coordinator = '100001';
 
 void main() {
   group('live game', () {
@@ -125,7 +130,7 @@ void main() {
     });
 
     testWidgets('new scores re-sort the rows right away', (tester) async {
-      final container = await _pumpGame(tester, 'g3');
+      final container = await _pumpGame(tester, 'g3', studentId: _coordinator);
 
       await container
           .read(gamesProvider.notifier)
@@ -143,7 +148,7 @@ void main() {
     });
 
     testWidgets('round banner follows the coordinator', (tester) async {
-      final container = await _pumpGame(tester, 'g3');
+      final container = await _pumpGame(tester, 'g3', studentId: _coordinator);
 
       await container.read(gamesProvider.notifier).setRound('g3', 3);
       await tester.pumpAndSettle();
@@ -210,7 +215,7 @@ void main() {
     });
 
     testWidgets('a game that ends switches to final results', (tester) async {
-      final container = await _pumpGame(tester, 'g3');
+      final container = await _pumpGame(tester, 'g3', studentId: _coordinator);
       expect(find.byType(FinalPodium), findsNothing);
 
       await container.read(gamesProvider.notifier).endGame('g3');
