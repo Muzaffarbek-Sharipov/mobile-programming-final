@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/data.dart';
 import '../models/models.dart';
 import 'auth_provider.dart';
+import 'games_provider.dart';
 import 'repository_providers.dart';
 
 /// All teams, updated live.
@@ -40,6 +41,7 @@ final teamMembersProvider = FutureProvider.autoDispose
 class TeamsNotifier extends StreamNotifier<List<Team>> {
   TeamRepository get _teams => ref.read(teamRepositoryProvider);
   AuthRepository get _users => ref.read(authRepositoryProvider);
+  GameRepository get _games => ref.read(gameRepositoryProvider);
 
   @override
   Stream<List<Team>> build() => ref.watch(teamRepositoryProvider).watchTeams();
@@ -198,7 +200,10 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
   }
 
   /// The current user leaves the team. If the captain leaves, the next
-  /// member becomes captain. If nobody is left, the team is deleted.
+  /// member becomes captain. If nobody is left, the team is deleted and its
+  /// upcoming registrations are cancelled, so it doesn't hold a spot. A team
+  /// that already played is kept (empty) so past results keep its name.
+  /// The last player can't leave while the team is in a live game.
   Future<void> leaveTeam(String teamId) async {
     final me = currentUserOrThrow(ref);
     final team = await _team(teamId);
@@ -208,7 +213,26 @@ class TeamsNotifier extends StreamNotifier<List<Team>> {
     final rest = team.memberIds.where((id) => id != me.id).toList();
 
     if (rest.isEmpty) {
-      await _teams.deleteTeam(teamId);
+      final games = (await ref.read(gamesProvider.future))
+          .where((g) => g.isRegistered(teamId))
+          .toList();
+      if (games.any((g) => g.status == GameStatus.live)) {
+        throw const RepositoryException(
+          'Your team is in a live game. You can leave after it ends.',
+        );
+      }
+      for (final g in games) {
+        if (g.status == GameStatus.upcoming) {
+          await _games.unregisterTeam(g.id, teamId);
+        }
+      }
+      if (games.any((g) => g.status == GameStatus.finished)) {
+        await _teams.updateTeam(
+          team.copyWith(memberIds: const [], invitedIds: const []),
+        );
+      } else {
+        await _teams.deleteTeam(teamId);
+      }
     } else {
       await _teams.updateTeam(
         team.copyWith(

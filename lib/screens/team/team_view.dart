@@ -153,7 +153,15 @@ class TeamView extends ConsumerWidget {
     final others = team.memberIds.where((id) => id != me.id).toList();
     final String message;
     if (others.isEmpty) {
-      message = "You're the last player, so the team will be deleted.";
+      final registered = [
+        for (final g in ref.read(gamesProvider).value ?? const <Game>[])
+          if (g.status == GameStatus.upcoming && g.isRegistered(team.id))
+            g.title,
+      ];
+      message =
+          "You're the last player, so the team will be deleted."
+          '${registered.isEmpty ? '' : ' Its registration for '
+                    '${registered.join(', ')} will be cancelled.'}';
     } else if (team.isCaptain(me.id)) {
       final next = users[others.first]?.name ?? 'the next player';
       message = '$next becomes the captain.';
