@@ -53,6 +53,7 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
   final _name = TextEditingController();
   final _studentId = TextEditingController();
   final _invites = <String>[];
+  final _names = <String, String>{}; // student ID → name, for the chips
   String? _idError;
   var _checking = false;
   var _busy = false;
@@ -84,7 +85,8 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
     if (error == null) {
       setState(() => _checking = true);
       try {
-        await ref.read(teamsProvider.notifier).lookUpInvitee(id);
+        final user = await ref.read(teamsProvider.notifier).lookUpInvitee(id);
+        _names[id] = user.name;
       } on RepositoryException catch (e) {
         error = e.message;
       }
@@ -200,7 +202,9 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
               children: [
                 for (final id in _invites)
                   InputChip(
-                    label: Text(id),
+                    label: Text(
+                      _names[id] == null ? id : '${_names[id]} · $id',
+                    ),
                     onDeleted: _busy
                         ? null
                         : () => setState(() => _invites.remove(id)),

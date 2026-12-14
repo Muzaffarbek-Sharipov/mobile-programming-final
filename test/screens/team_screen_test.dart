@@ -10,6 +10,11 @@ import 'package:zakovat_club/screens/team/team_screen.dart';
 // 240118 has no team in the seed data
 const noTeamStudent = '240118';
 
+Finder chip(String studentId) => find.ancestor(
+  of: find.textContaining(studentId),
+  matching: find.byType(InputChip),
+);
+
 void main() {
   Future<ProviderContainer> signedIn(String studentId) async {
     final container = ProviderContainer.test(
@@ -61,18 +66,15 @@ void main() {
 
     await addId(tester, '240119');
     await addId(tester, '240120');
-    expect(find.widgetWithText(InputChip, '240119'), findsOneWidget);
-    expect(find.widgetWithText(InputChip, '240120'), findsOneWidget);
+    expect(chip('240119'), findsOneWidget);
+    expect(chip('240120'), findsOneWidget);
     expect(find.text('Players: 3 / 6 (you + invites)'), findsOneWidget);
 
     await tester.tap(
-      find.descendant(
-        of: find.widgetWithText(InputChip, '240119'),
-        matching: find.byTooltip('Delete'),
-      ),
+      find.descendant(of: chip('240119'), matching: find.byTooltip('Delete')),
     );
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(InputChip, '240119'), findsNothing);
+    expect(chip('240119'), findsNothing);
   });
 
   testWidgets('rejects bad IDs, duplicates and yourself', (tester) async {
