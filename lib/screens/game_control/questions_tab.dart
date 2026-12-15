@@ -2,39 +2,68 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../../providers/providers.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// Questions tab of Game Control (wireframe C4): round tabs, draft note and
-/// the question + answer list for the selected round.
-class QuestionsTab extends ConsumerStatefulWidget {
-  const QuestionsTab({super.key, required this.game});
+/// the question + answer list for the selected round. Swipe a question to
+/// the left to delete it; the SnackBar offers Undo.
+///
+/// The selected round lives in Game Control, so its "Add question" button
+/// opens the sheet on the same round.
+class QuestionsTab extends ConsumerWidget {
+  const QuestionsTab({
+    super.key,
+    required this.game,
+    required this.round,
+    required this.onRoundChanged,
+  });
 
   final Game game;
+  final int round;
+  final ValueChanged<int> onRoundChanged;
+
+  Future<bool> _delete(BuildContext context, WidgetRef ref, Question q) async {
+    final notifier = ref.read(questionsProvider.notifier);
+    try {
+      await notifier.deleteQuestion(q.id);
+    } catch (e) {
+      if (context.mounted) showActionError(context, e);
+      return false;
+    }
+    if (context.mounted) {
+      showDone(
+        context,
+        'Question deleted',
+        action: SnackBarAction(
+          label: 'Undo',
+          // Comes back with a new id, same round, text and answer.
+          onPressed: () => notifier.addQuestion(q).catchError((Object e) {
+            if (context.mounted) showActionError(context, e);
+            return q;
+          }),
+        ),
+      );
+    }
+    return true;
+  }
 
   @override
-  ConsumerState<QuestionsTab> createState() => _QuestionsTabState();
-}
-
-class _QuestionsTabState extends ConsumerState<QuestionsTab> {
-  int _round = 1;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final game = widget.game;
     final questions = watchQuestionsFor(
       ref,
       game.id,
-    ).where((q) => q.round == _round).toList();
+    ).where((q) => q.round == round).toList();
     final finished = game.status == GameStatus.finished;
 
     return Column(
       children: [
         _RoundTabs(
           count: game.roundCount,
-          selected: _round,
-          onSelected: (r) => setState(() => _round = r),
+          selected: round,
+          onSelected: onRoundChanged,
         ),
         Expanded(
           child: ListView(
@@ -62,27 +91,64 @@ class _QuestionsTabState extends ConsumerState<QuestionsTab> {
                 Padding(
                   padding: const EdgeInsets.all(32),
                   child: Text(
-                    'No questions for round $_round yet',
+                    'No questions for round $round yet',
                     textAlign: TextAlign.center,
                     style: text.titleMedium,
                   ),
                 )
-              else
+              else ...[
                 Card(
+                  clipBehavior: Clip.antiAlias,
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Column(
                       children: [
                         for (final (i, q) in questions.indexed)
-                          _QuestionRow(number: i + 1, question: q),
+                          Dismissible(
+                            key: ValueKey(q.id),
+                            direction: DismissDirection.endToStart,
+                            background: const _DeleteBackground(),
+                            confirmDismiss: (_) => _delete(context, ref, q),
+                            child: _QuestionRow(number: i + 1, question: q),
+                          ),
                       ],
                     ),
                   ),
                 ),
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'Swipe a question left to delete it.',
+                    textAlign: TextAlign.center,
+                    style: text.bodySmall?.copyWith(color: Wf.muted),
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ],
+    );
+  }
+}
+
+class _DeleteBackground extends StatelessWidget {
+  const _DeleteBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Wf.ink,
+      alignment: Alignment.centerRight,
+      padding: const EdgeInsets.symmetric(horizontal: 24),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.delete_outline, color: Colors.white),
+          SizedBox(width: 8),
+          Text('Delete', style: TextStyle(color: Colors.white)),
+        ],
+      ),
     );
   }
 }
@@ -186,10 +252,10 @@ class _QuestionRow extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 8),
-          missing
-              ? const WfBadge('No answer')
-              : const Icon(Icons.drag_handle, color: Wf.ink),
+          if (missing) ...[
+            const SizedBox(width: 8),
+            const WfBadge('No answer'),
+          ],
         ],
       ),
     );
