@@ -269,18 +269,26 @@ class _TeamRow extends StatelessWidget {
         for (final person in people)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
+            // Name on top, contact under it: long phone numbers used to
+            // cut the name off.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Text(
-                    person.id == team.captainId
-                        ? '${person.name} (captain)'
-                        : person.name,
-                    style: text.bodyLarge,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        person.name,
+                        style: text.bodyLarge,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (person.id == team.captainId) ...[
+                      const SizedBox(width: 8),
+                      const WfBadge('Captain'),
+                    ],
+                  ],
                 ),
-                const SizedBox(width: 8),
                 Text(person.contact, style: muted),
               ],
             ),

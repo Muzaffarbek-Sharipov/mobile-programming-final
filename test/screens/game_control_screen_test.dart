@@ -26,7 +26,8 @@ void main() {
     expect(find.text('Registered teams'), findsOneWidget);
     expect(find.text('/ 12 teams'), findsOneWidget);
     // The first team is open: captain first, with contact.
-    expect(find.text('Aziza Karimova (captain)'), findsOneWidget);
+    expect(find.text('Aziza Karimova'), findsOneWidget);
+    expect(find.text('CAPTAIN'), findsOneWidget);
     expect(find.text('@aziza_k'), findsOneWidget);
     expect(find.text('Quiz Wizards'), findsOneWidget);
     expect(find.text('Chaqmoq'), findsOneWidget);

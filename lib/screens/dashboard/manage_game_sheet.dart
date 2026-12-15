@@ -11,6 +11,7 @@ import 'wireframe_style.dart';
 Future<void> showManageGameSheet(BuildContext context, Game game) {
   return showModalBottomSheet<void>(
     context: context,
+    backgroundColor: Wf.card,
     isScrollControlled: true,
     // Keep the coordinator look inside the sheet's own route.
     builder: (_) => WfTheme(

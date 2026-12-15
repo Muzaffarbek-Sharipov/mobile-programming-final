@@ -144,7 +144,13 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
                     overflow: TextOverflow.ellipsis,
                     style: text.labelLarge?.copyWith(color: Wf.muted),
                   ),
-                  Text(_tab.title),
+                  // Shrinks instead of cutting "Registered teams" off next to
+                  // the status badge on narrow phones.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text(_tab.title),
+                  ),
                 ],
               ),
               actions: [
