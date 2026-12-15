@@ -9,7 +9,7 @@ import '../dashboard/wireframe_style.dart';
 /// "Add question" bottom sheet (wireframe C4): round, question and answer,
 /// all required. Saves through `questionsProvider.addQuestion`.
 ///
-/// "Save and add another" keeps the sheet open with the same round.
+/// "Save & add more" keeps the sheet open with the same round.
 /// Returns how many questions were saved.
 class AddQuestionSheet extends ConsumerStatefulWidget {
   const AddQuestionSheet({super.key, required this.game, this.round = 1});
@@ -22,6 +22,7 @@ class AddQuestionSheet extends ConsumerStatefulWidget {
   static Future<int> show(BuildContext context, Game game, {int round = 1}) {
     return showModalBottomSheet<int>(
       context: context,
+      backgroundColor: Wf.card,
       isScrollControlled: true,
       useSafeArea: true,
       builder: (_) => WfTheme(
@@ -43,6 +44,9 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
   late int _round = widget.round.clamp(1, widget.game.roundCount);
   int _saved = 0;
   bool _saving = false;
+
+  // After the first failed Save, errors update while typing.
+  bool _submitted = false;
   String? _error;
 
   @override
@@ -57,7 +61,11 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
       (value == null || value.trim().isEmpty) ? message : null;
 
   Future<void> _save({required bool another}) async {
-    if (_saving || !_formKey.currentState!.validate()) return;
+    if (_saving) return;
+    if (!_formKey.currentState!.validate()) {
+      setState(() => _submitted = true);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
@@ -80,6 +88,7 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
         _question.clear();
         _answer.clear();
         _formKey.currentState!.reset();
+        _submitted = false;
         _questionFocus.requestFocus();
         setState(() => _saving = false);
       } else {
@@ -130,6 +139,9 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
           ),
           child: Form(
             key: _formKey,
+            autovalidateMode: _submitted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -254,7 +266,7 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
                   child: WfButtonRow(
                     children: [
                       WfButton(
-                        'Save and add another',
+                        'Save & add more',
                         onPressed: _saving ? null : () => _save(another: true),
                       ),
                       WfButton(

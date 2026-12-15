@@ -514,7 +514,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
 
   static String? _validate(String? value) {
     final n = int.tryParse(value?.trim() ?? '');
-    if (n == null || n < 0) return 'Enter a whole number, 0 or more';
+    if (n == null || n < 0) return 'Whole number, 0 or more';
     if (n > 999) return 'That score is too high';
     return null;
   }
@@ -538,6 +538,7 @@ class _ScoreDialogState extends State<_ScoreDialog> {
           textInputAction: TextInputAction.done,
           decoration: const InputDecoration(
             labelText: 'Score',
+            errorMaxLines: 2,
             filled: true,
             fillColor: Wf.page,
           ),

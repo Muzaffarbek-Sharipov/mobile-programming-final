@@ -191,7 +191,7 @@ void main() {
           find.widgetWithText(TextFormField, 'Correct answer'),
           a,
         );
-        await tester.tap(find.text('Save and add another'));
+        await tester.tap(find.text('Save & add more'));
         await tester.pumpAndSettle();
       }
       expect(find.text('2 saved'), findsOneWidget);
@@ -308,7 +308,7 @@ void main() {
         await tester.tap(find.widgetWithText(FilledButton, 'Save'));
         await tester.pumpAndSettle();
         expect(
-          find.text('Enter a whole number, 0 or more'),
+          find.text('Whole number, 0 or more'),
           findsOneWidget,
           reason: bad,
         );
