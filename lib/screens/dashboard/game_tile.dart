@@ -1,11 +1,14 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
+import '../../models/models.dart';
+import '../../providers/providers.dart';
 import '../game_control/end_game_dialog.dart';
 import '../game_control/game_control_screen.dart';
+import 'coordinator_data.dart';
 import 'manage_game_sheet.dart';
-import 'sample_games.dart';
 import 'wireframe_style.dart';
 
 /// One game in the coordinator Dashboard list (wireframe C1).
@@ -13,28 +16,29 @@ import 'wireframe_style.dart';
 /// Upcoming: date, place, status, registrations "12 / 20" and
 /// Teams / Questions / Start. Live: round, teams, leader and the scoring
 /// actions. Finished: winner and Results / Questions / Duplicate.
-class GameTile extends StatelessWidget {
+class GameTile extends ConsumerWidget {
   const GameTile({super.key, required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   static final _date = DateFormat('d MMM');
   static final _dateTime = DateFormat('d MMM · HH:mm');
   static final _time = DateFormat('HH:mm');
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final noQuestions =
-        game.status == SampleStatus.finished &&
-        sampleQuestionsFor(game.id).isEmpty;
+        game.status == GameStatus.finished &&
+        watchQuestionsFor(ref, game.id).isEmpty;
 
     final subtitle = switch (game.status) {
-      SampleStatus.upcoming =>
+      GameStatus.upcoming =>
         '${_dateTime.format(game.startTime)} · ${game.place}',
-      SampleStatus.live =>
+      GameStatus.live =>
         'Started ${_time.format(game.startTime)} · ${game.place}',
-      SampleStatus.finished =>
-        '${_date.format(game.startTime)} · ${game.registeredCount} teams',
+      GameStatus.finished =>
+        '${_date.format(game.startTime)} · '
+            '${game.registeredTeamIds.length} teams',
     };
 
     return Card(
@@ -57,12 +61,12 @@ class GameTile extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: switch (game.status) {
-                  SampleStatus.upcoming => _UpcomingBody(game: game),
-                  SampleStatus.live => _LiveBody(game: game),
-                  SampleStatus.finished when noQuestions => _NoQuestionsBody(
+                  GameStatus.upcoming => _UpcomingBody(game: game),
+                  GameStatus.live => _LiveBody(game: game),
+                  GameStatus.finished when noQuestions => _NoQuestionsBody(
                     game: game,
                   ),
-                  SampleStatus.finished => _FinishedBody(game: game),
+                  GameStatus.finished => _FinishedBody(game: game),
                 },
               ),
             ],
@@ -76,14 +80,14 @@ class GameTile extends StatelessWidget {
 class _Header extends StatelessWidget {
   const _Header({required this.game, required this.subtitle, this.badge});
 
-  final SampleGame game;
+  final Game game;
   final String subtitle;
   final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final live = game.status == SampleStatus.live;
+    final live = game.status == GameStatus.live;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -121,32 +125,36 @@ class _Header extends StatelessWidget {
   }
 }
 
-/// REGISTRATION OPEN / FULL / LIVE / FINISHED.
+/// Coordinator wording of a game's state: REGISTRATION OPEN / CLOSED, FULL,
+/// LIVE or FINISHED.
 class GameStatusBadge extends StatelessWidget {
   const GameStatusBadge({super.key, required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
   Widget build(BuildContext context) => switch (game.status) {
-    SampleStatus.upcoming when game.isFull => const WfBadge('Full', dark: true),
-    SampleStatus.upcoming => const WfBadge('Registration open'),
-    SampleStatus.live => const WfBadge('Live', dark: true),
-    SampleStatus.finished => const WfBadge('Finished'),
+    GameStatus.upcoming when game.isFull => const WfBadge('Full', dark: true),
+    GameStatus.upcoming when !game.isRegistrationOpen => const WfBadge(
+      'Registration closed',
+    ),
+    GameStatus.upcoming => const WfBadge('Registration open'),
+    GameStatus.live => const WfBadge('Live', dark: true),
+    GameStatus.finished => const WfBadge('Finished'),
   };
 }
 
 class _UpcomingBody extends StatelessWidget {
   const _UpcomingBody({required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
   Widget build(BuildContext context) {
     return Column(
       children: [
         const SizedBox(height: 20),
-        WfProgress(value: game.registeredCount, max: game.teamLimit),
+        WfProgress(value: game.registeredTeamIds.length, max: game.teamLimit),
         if (!game.isFull) ...[
           const SizedBox(height: 16),
           WfButtonRow(
@@ -184,15 +192,17 @@ class _UpcomingBody extends StatelessWidget {
   }
 }
 
-class _LiveBody extends StatelessWidget {
+class _LiveBody extends ConsumerWidget {
   const _LiveBody({required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
-  Widget build(BuildContext context) {
-    final leaderId = game.leaderId;
-    final leader = leaderId == null ? '—' : sampleTeamById(leaderId)?.name;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final board = ref.watch(leaderboardProvider(game.id));
+    final leader = board.isEmpty || board.first.total == 0
+        ? '—'
+        : board.first.teamName;
 
     return Column(
       children: [
@@ -209,11 +219,14 @@ class _LiveBody extends StatelessWidget {
             ),
             Expanded(
               flex: 3,
-              child: _Stat(label: 'Teams', value: '${game.registeredCount}'),
+              child: _Stat(
+                label: 'Teams',
+                value: '${game.registeredTeamIds.length}',
+              ),
             ),
             Expanded(
               flex: 5,
-              child: _Stat(label: 'Leader', value: leader ?? '—', small: true),
+              child: _Stat(label: 'Leader', value: leader, small: true),
             ),
           ],
         ),
@@ -243,7 +256,7 @@ class _LiveBody extends StatelessWidget {
             ),
             WfButton(
               'End game',
-              onPressed: () => showEndGameDialog(context, game, game.scores),
+              onPressed: () => showEndGameDialog(context, game, board),
             ),
           ],
         ),
@@ -287,16 +300,20 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _FinishedBody extends StatelessWidget {
+class _FinishedBody extends ConsumerWidget {
   const _FinishedBody({required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final winnerId = game.leaderId;
-    final winner = winnerId == null ? null : sampleTeamById(winnerId)?.name;
+    final board = ref.watch(leaderboardProvider(game.id));
+    // Teams tied for first all share the win.
+    final winners = [
+      for (final e in board)
+        if (e.rank == 1 && e.total > 0) e.teamName,
+    ];
 
     return Column(
       children: [
@@ -307,7 +324,7 @@ class _FinishedBody extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                winner ?? 'No scores',
+                winners.isEmpty ? 'No scores' : winners.join(', '),
                 overflow: TextOverflow.ellipsis,
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
               ),
@@ -347,7 +364,7 @@ class _FinishedBody extends StatelessWidget {
 class _NoQuestionsBody extends StatelessWidget {
   const _NoQuestionsBody({required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
   Widget build(BuildContext context) {

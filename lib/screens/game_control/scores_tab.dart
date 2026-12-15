@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../dashboard/sample_games.dart';
+import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 import 'end_game_dialog.dart';
 import 'game_control_screen.dart';
@@ -12,44 +15,38 @@ import 'game_control_screen.dart';
 /// start"). Live game: round selector, step, − score + per team, Undo and
 /// Next round / End game (wireframe C5 "Scoring"). Finished: final totals.
 ///
-/// Scores are kept in local state for now. On Dec 18–19 they move to
-/// `gamesProvider.updateScore` / `undo` so every phone sees the change.
+/// Scores are kept in local state for now (seeded from the game). #67 moves
+/// them to `gamesProvider.updateScore` / `undo`.
 class ScoresTab extends StatelessWidget {
-  const ScoresTab({
-    super.key,
-    required this.game,
-    required this.onShowTab,
-    required this.onScoresChanged,
-  });
+  const ScoresTab({super.key, required this.game, required this.onShowTab});
 
-  final SampleGame game;
+  final Game game;
   final ValueChanged<GameControlTab> onShowTab;
-  final ValueChanged<Map<String, List<int>>> onScoresChanged;
 
   @override
   Widget build(BuildContext context) => switch (game.status) {
-    SampleStatus.upcoming => _ReadyToStart(game: game, onShowTab: onShowTab),
-    _ => _Scoring(game: game, onScoresChanged: onScoresChanged),
+    GameStatus.upcoming => _ReadyToStart(game: game, onShowTab: onShowTab),
+    _ => _Scoring(game: game),
   };
 }
 
-class _ReadyToStart extends StatefulWidget {
+class _ReadyToStart extends ConsumerStatefulWidget {
   const _ReadyToStart({required this.game, required this.onShowTab});
 
-  final SampleGame game;
+  final Game game;
   final ValueChanged<GameControlTab> onShowTab;
 
   @override
-  State<_ReadyToStart> createState() => _ReadyToStartState();
+  ConsumerState<_ReadyToStart> createState() => _ReadyToStartState();
 }
 
-class _ReadyToStartState extends State<_ReadyToStart> {
+class _ReadyToStartState extends ConsumerState<_ReadyToStart> {
   int _startRound = 0;
 
   @override
   Widget build(BuildContext context) {
     final game = widget.game;
-    final questions = sampleQuestionsFor(game.id);
+    final questions = watchQuestionsFor(ref, game.id);
     final missing = [
       for (final q in questions)
         if (q.answer.isEmpty) q,
@@ -69,8 +66,9 @@ class _ReadyToStartState extends State<_ReadyToStart> {
                   child: Column(
                     children: [
                       _CheckRow(
-                        done: game.registeredCount > 0,
-                        title: '${game.registeredCount} teams registered',
+                        done: game.registeredTeamIds.isNotEmpty,
+                        title:
+                            '${game.registeredTeamIds.length} teams registered',
                         subtitle: 'Registration closes on start',
                         action: 'View',
                         onAction: () => widget.onShowTab(GameControlTab.teams),
@@ -211,17 +209,17 @@ class _Change {
   final DateTime at;
 }
 
-class _Scoring extends StatefulWidget {
-  const _Scoring({required this.game, required this.onScoresChanged});
+class _Scoring extends ConsumerStatefulWidget {
+  const _Scoring({required this.game});
 
-  final SampleGame game;
-  final ValueChanged<Map<String, List<int>>> onScoresChanged;
+  final Game game;
 
   @override
-  State<_Scoring> createState() => _ScoringState();
+  ConsumerState<_Scoring> createState() => _ScoringState();
 }
 
-class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
+class _ScoringState extends ConsumerState<_Scoring>
+    with AutomaticKeepAliveClientMixin {
   static const _steps = [1, 5, 10];
   static final _time = DateFormat('HH:mm');
 
@@ -245,7 +243,7 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
   @override
   bool get wantKeepAlive => true;
 
-  bool get _live => widget.game.status == SampleStatus.live;
+  bool get _live => widget.game.status == GameStatus.live;
   bool get _lastRound => _liveRound >= widget.game.roundCount;
 
   int _total(String id) => _scores[id]!.fold(0, (a, b) => a + b);
@@ -256,11 +254,6 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
     return 1 + _scores.keys.where((other) => _total(other) > mine).length;
   }
 
-  // The parent gets a copy, not the map we keep changing.
-  void _report() => widget.onScoresChanged({
-    for (final MapEntry(:key, :value) in _scores.entries) key: [...value],
-  });
-
   void _change(String teamId, int delta) {
     final before = _scores[teamId]![_round - 1];
     final after = (before + delta).clamp(0, 999);
@@ -269,7 +262,6 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
       _scores[teamId]![_round - 1] = after;
       _history.add(_Change(teamId, _round, before, after));
     });
-    _report();
   }
 
   void _undo() {
@@ -278,7 +270,6 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
       final last = _history.removeLast();
       _scores[last.teamId]![last.round - 1] = last.before;
     });
-    _report();
   }
 
   void _nextRound() {
@@ -290,6 +281,7 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
   Widget build(BuildContext context) {
     super.build(context);
     final text = Theme.of(context).textTheme;
+    final names = watchTeamsById(ref);
     final game = widget.game;
     // Rows stay in registration order while scoring. If they re-sorted by
     // total, a team overtaking another would move under the coordinator's
@@ -353,7 +345,7 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
                       for (final id in teamIds)
                         _ScoreRow(
                           rank: _rank(id),
-                          name: sampleTeamById(id)?.name ?? id,
+                          name: names[id]?.name ?? 'Unknown team',
                           score: _scores[id]![_round - 1],
                           total: _total(id),
                           editable: _live,
@@ -387,7 +379,7 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              '${sampleTeamById(last.teamId)?.name ?? ''} '
+                              '${names[last.teamId]?.name ?? ''} '
                               '${last.after > last.before ? '+' : ''}'
                               '${last.after - last.before}',
                               maxLines: 1,
@@ -408,8 +400,11 @@ class _ScoringState extends State<_Scoring> with AutomaticKeepAliveClientMixin {
                     ? WfButton(
                         'End game',
                         primary: true,
-                        onPressed: () =>
-                            showEndGameDialog(context, game, _scores),
+                        onPressed: () => showEndGameDialog(
+                          context,
+                          game,
+                          ref.read(leaderboardProvider(game.id)),
+                        ),
                       )
                     : WfButton(
                         'Next round',

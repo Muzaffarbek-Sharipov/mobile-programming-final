@@ -26,7 +26,7 @@ void main() {
       AppRoutes.pastQuestions: ('Past Questions', null),
       AppRoutes.profile: ('Profile', null),
       AppRoutes.dashboard: ('Dashboard', null),
-      AppRoutes.gameControl: ('Game Control', 'g1'),
+      AppRoutes.gameControl: ('Registered teams', 'g1'), // g1 is upcoming
     };
     expect(expected.keys.toSet(), AppRoutes.all.toSet());
 

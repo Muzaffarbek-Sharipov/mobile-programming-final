@@ -1,20 +1,18 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../dashboard/sample_games.dart';
+import '../../models/models.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// "End this game?" dialog with the top 3 teams (wireframe C6).
 ///
-/// TODO(aslbek): call `gamesProvider.endGame` on confirm (Dec 23).
+/// [board] is the game's `leaderboardProvider` list, best first.
+///
+/// TODO(aslbek): call `gamesProvider.endGame` on confirm (Dec 16).
 Future<void> showEndGameDialog(
   BuildContext context,
-  SampleGame game,
-  Map<String, List<int>> scores,
+  Game game,
+  List<LeaderboardEntry> board,
 ) async {
-  int total(String id) => (scores[id] ?? const []).fold(0, (a, b) => a + b);
-  final top = [...game.registeredTeamIds]
-    ..sort((a, b) => total(b).compareTo(total(a)));
-
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
@@ -45,24 +43,24 @@ Future<void> showEndGameDialog(
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final (i, id) in top.take(3).indexed)
+              for (final entry in board.take(3))
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Row(
                     children: [
                       SizedBox(
                         width: 32,
-                        child: Text('${i + 1}', style: text.titleMedium),
+                        child: Text('${entry.rank}', style: text.titleMedium),
                       ),
                       Expanded(
                         child: Text(
-                          sampleTeamById(id)?.name ?? id,
+                          entry.teamName,
                           style: text.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
-                      Text('${total(id)}', style: text.titleMedium),
+                      Text('${entry.total}', style: text.titleMedium),
                     ],
                   ),
                 ),

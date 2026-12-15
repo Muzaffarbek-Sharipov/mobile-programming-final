@@ -1,8 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
+import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../../widgets/state_views.dart';
 import '../dashboard/manage_game_sheet.dart';
-import '../dashboard/sample_games.dart';
 import '../dashboard/wireframe_style.dart';
 import 'end_game_dialog.dart';
 import 'questions_tab.dart';
@@ -22,9 +25,9 @@ enum GameControlTab {
 
 /// Game Control (route `/game-control`, wireframes C3–C6).
 ///
-/// One game, three tabs: registered Teams, Questions per round and Scoring.
-/// Reads [sampleGames] until `gamesProvider` is merged.
-class GameControlScreen extends StatefulWidget {
+/// One game from [gamesProvider], three tabs: registered Teams, Questions
+/// per round and Scoring.
+class GameControlScreen extends ConsumerWidget {
   const GameControlScreen({super.key, required this.gameId, this.initialTab});
 
   final String gameId;
@@ -49,26 +52,60 @@ class GameControlScreen extends StatefulWidget {
   }
 
   @override
-  State<GameControlScreen> createState() => _GameControlScreenState();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final games = ref.watch(gamesProvider);
+    final game = games.value?.where((g) => g.id == gameId).firstOrNull;
+
+    if (game != null) {
+      return _GameControlBody(
+        key: ValueKey(gameId),
+        game: game,
+        initialTab: initialTab,
+      );
+    }
+
+    // Still loading, failed, or the game is gone (deleted meanwhile).
+    return WfTheme(
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Game Control')),
+        body: switch (games) {
+          AsyncData() => const EmptyState(
+            icon: Icons.search_off,
+            message: 'Game not found',
+          ),
+          AsyncError() => ErrorView(
+            message: "Couldn't load the game",
+            onRetry: () => ref.invalidate(gamesProvider),
+          ),
+          _ => const LoadingView(),
+        },
+      ),
+    );
+  }
 }
 
-class _GameControlScreenState extends State<GameControlScreen>
-    with SingleTickerProviderStateMixin {
-  late final SampleGame? _game = sampleGameById(widget.gameId);
+class _GameControlBody extends ConsumerStatefulWidget {
+  const _GameControlBody({super.key, required this.game, this.initialTab});
 
+  final Game game;
+  final GameControlTab? initialTab;
+
+  @override
+  ConsumerState<_GameControlBody> createState() => _GameControlBodyState();
+}
+
+class _GameControlBodyState extends ConsumerState<_GameControlBody>
+    with SingleTickerProviderStateMixin {
   late final TabController _tabs = TabController(
     length: GameControlTab.values.length,
     vsync: this,
     initialIndex:
         (widget.initialTab ??
-                (_game?.status == SampleStatus.live
+                (widget.game.status == GameStatus.live
                     ? GameControlTab.scoring
                     : GameControlTab.teams))
             .index,
   )..addListener(_onTabChanged);
-
-  /// Latest scores from the Scoring tab, for the End game dialog.
-  late Map<String, List<int>> _scores = _game?.scores ?? const {};
 
   GameControlTab get _tab => GameControlTab.values[_tabs.index];
 
@@ -87,21 +124,13 @@ class _GameControlScreenState extends State<GameControlScreen>
 
   @override
   Widget build(BuildContext context) {
-    final game = _game;
-    if (game == null) {
-      return WfTheme(
-        child: Scaffold(
-          appBar: AppBar(title: const Text('Game Control')),
-          body: const Center(child: Text('Game not found')),
-        ),
-      );
-    }
+    final game = widget.game;
 
     return WfTheme(
       child: Builder(
         builder: (context) {
           final text = Theme.of(context).textTheme;
-          final live = game.status == SampleStatus.live;
+          final live = game.status == GameStatus.live;
           return Scaffold(
             appBar: AppBar(
               titleSpacing: 0,
@@ -123,14 +152,18 @@ class _GameControlScreenState extends State<GameControlScreen>
                   const WfBadge('Live', dark: true),
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: Wf.ink),
-                    onPressed: () => showEndGameDialog(context, game, _scores),
+                    onPressed: () => showEndGameDialog(
+                      context,
+                      game,
+                      ref.read(leaderboardProvider(game.id)),
+                    ),
                     child: const Text('End game'),
                   ),
                 ] else
                   switch (game.status) {
-                    SampleStatus.upcoming => const WfBadge('Not started'),
-                    SampleStatus.live => const WfBadge('Live', dark: true),
-                    SampleStatus.finished => const WfBadge('Finished'),
+                    GameStatus.upcoming => const WfBadge('Not started'),
+                    GameStatus.live => const WfBadge('Live', dark: true),
+                    GameStatus.finished => const WfBadge('Finished'),
                   },
                 IconButton(
                   tooltip: 'Manage game',
@@ -151,11 +184,7 @@ class _GameControlScreenState extends State<GameControlScreen>
               children: [
                 TeamsTab(game: game),
                 QuestionsTab(game: game),
-                ScoresTab(
-                  game: game,
-                  onShowTab: _show,
-                  onScoresChanged: (scores) => _scores = scores,
-                ),
+                ScoresTab(game: game, onShowTab: _show),
               ],
             ),
             floatingActionButton: _tab == GameControlTab.questions
