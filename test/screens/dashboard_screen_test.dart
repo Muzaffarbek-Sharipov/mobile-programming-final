@@ -63,4 +63,13 @@ void main() {
     expect(find.text('3 / 12'), findsWidgets);
     expect(find.text('4 added · hidden from students'), findsOneWidget);
   });
+
+  testWidgets('New game opens the Create Game form', (tester) async {
+    await pumpAsCoordinator(tester, const DashboardScreen());
+
+    await tester.tap(find.text('New game'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Publish game'), findsOneWidget);
+  });
 }

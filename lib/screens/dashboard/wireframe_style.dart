@@ -307,11 +307,16 @@ class WfSegmented extends StatelessWidget {
     required this.selected,
     required this.onSelected,
     this.enabledCount,
+    this.onLockedSelected,
   });
 
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelected;
+
+  /// Called when a greyed-out item is tapped, e.g. to offer starting that
+  /// round. null leaves greyed-out items inert.
+  final ValueChanged<int>? onLockedSelected;
 
   // Only the first [enabledCount] items can be tapped, the rest are greyed
   // out. null means all of them.
@@ -333,7 +338,11 @@ class WfSegmented extends StatelessWidget {
           for (final (i, label) in labels.indexed)
             Expanded(
               child: GestureDetector(
-                onTap: _enabled(i) ? () => onSelected(i) : null,
+                onTap: _enabled(i)
+                    ? () => onSelected(i)
+                    : (onLockedSelected == null
+                          ? null
+                          : () => onLockedSelected!(i)),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 150),
                   height: 40,

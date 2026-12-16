@@ -348,7 +348,7 @@ void main() {
       );
     });
 
-    testWidgets('a round that has not started can not be picked', (
+    testWidgets('a round that has not started asks before starting it', (
       tester,
     ) async {
       final container = await pumpAsCoordinator(
@@ -357,11 +357,15 @@ void main() {
       );
 
       await tester.tap(find.text('Round 3'));
-      await tester.pump();
+      await tester.pumpAndSettle();
+      expect(find.text('Start round 3?'), findsOneWidget);
+
+      // Cancel: still scoring round 2.
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
       await tester.tap(_inRow('Mantiq', find.byTooltip('Plus')));
       await tester.pumpAndSettle();
-
-      // Still round 2.
+      expect(_game(container, 'g3').currentRound, 2);
       expect(_game(container, 'g3').scores['t5'], [2, 2]);
     });
 
@@ -382,6 +386,168 @@ void main() {
       expect(
         tester.getTopLeft(find.text('Quiz Wizards')).dy,
         lessThan(tester.getTopLeft(find.text('Bilimdonlar')).dy),
+      );
+    });
+  });
+
+  group('Game flow', () {
+    Finder dialogButton(String label) => find.descendant(
+      of: find.byType(AlertDialog),
+      matching: find.widgetWithText(FilledButton, label),
+    );
+
+    testWidgets('Next round asks, then moves the game on', (tester) async {
+      final container = await pumpAsCoordinator(
+        tester,
+        const GameControlScreen(gameId: 'g3'),
+      );
+
+      await tester.tap(find.text('Next round'));
+      await tester.pumpAndSettle();
+      await tester.tap(dialogButton('Start round 3'));
+      await tester.pumpAndSettle();
+
+      expect(_game(container, 'g3').currentRound, 3);
+      expect(find.text('Round 3 started'), findsOneWidget);
+      // Last round: the button turns into End game, + scores round 3.
+      expect(find.widgetWithText(FilledButton, 'End game'), findsOneWidget);
+      await tester.tap(_inRow('Mantiq', find.byTooltip('Plus')));
+      await tester.pumpAndSettle();
+      expect(_game(container, 'g3').scores['t5'], [2, 1, 1]);
+    });
+
+    testWidgets('End game finishes it and publishes the questions', (
+      tester,
+    ) async {
+      final container = await pumpAsCoordinator(
+        tester,
+        const GameControlScreen(gameId: 'g3'),
+      );
+
+      await tester.tap(find.text('End game'));
+      await tester.pumpAndSettle();
+      await tester.tap(dialogButton('End game'));
+      await tester.pumpAndSettle();
+
+      expect(_game(container, 'g3').status, GameStatus.finished);
+      expect(find.textContaining('Questions are in Past Questions'), findsOne);
+      expect(find.text('FINISHED'), findsOneWidget);
+      // Scores are locked.
+      expect(find.byTooltip('Plus'), findsNothing);
+    });
+
+    testWidgets('Start game is refused while another game is live', (
+      tester,
+    ) async {
+      final container = await pumpAsCoordinator(
+        tester,
+        const GameControlScreen(
+          gameId: 'g1',
+          initialTab: GameControlTab.scoring,
+        ),
+      );
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+      await tester.pumpAndSettle();
+      await tester.tap(dialogButton('Start game'));
+      await tester.pumpAndSettle();
+
+      expect(_game(container, 'g1').status, GameStatus.upcoming);
+      expect(
+        find.text('"NUU Zakovat Cup: Autumn Final" is still live'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Start game goes live in the picked round', (tester) async {
+      final container = await pumpAsCoordinator(
+        tester,
+        const GameControlScreen(
+          gameId: 'g1',
+          initialTab: GameControlTab.scoring,
+        ),
+      );
+      // Only one game can be live: finish g3 first.
+      await container.read(gamesProvider.notifier).endGame('g3');
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Round 2'));
+      await tester.pump();
+      await tester.tap(find.widgetWithText(FilledButton, 'Start game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Start Weekly Zakovat #7?'), findsOneWidget);
+      await tester.tap(dialogButton('Start game'));
+      await tester.pumpAndSettle();
+
+      final game = _game(container, 'g1');
+      expect(game.status, GameStatus.live);
+      expect(game.currentRound, 2);
+      expect(find.text('Weekly Zakovat #7 is live'), findsOneWidget);
+      // The tab turns into the scoring view.
+      expect(find.byTooltip('Plus'), findsWidgets);
+    });
+
+    testWidgets('Delete asks, deletes and closes Game Control', (tester) async {
+      final container = await pumpAsCoordinator(
+        tester,
+        // Stands in for the Dashboard: the SnackBar shows on its Scaffold
+        // after Game Control closes.
+        Scaffold(
+          body: Builder(
+            builder: (context) => TextButton(
+              onPressed: () => GameControlScreen.open(context, 'g4'),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byTooltip('Manage game'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete game'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete Weekly Zakovat #6?'), findsOneWidget);
+      await tester.tap(dialogButton('Delete'));
+      await tester.pumpAndSettle();
+
+      expect(
+        container.read(gamesProvider).value!.any((g) => g.id == 'g4'),
+        isFalse,
+      );
+      expect(find.byType(GameControlScreen), findsNothing);
+      expect(find.text('Weekly Zakovat #6 deleted'), findsOneWidget);
+    });
+
+    testWidgets('a live game can be neither edited nor deleted', (
+      tester,
+    ) async {
+      await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g3'));
+
+      await tester.tap(find.byTooltip('Manage game'));
+      await tester.pumpAndSettle();
+
+      ListTile tile(String title) =>
+          tester.widget(find.widgetWithText(ListTile, title));
+      expect(tile('Edit game').enabled, isFalse);
+      expect(tile('Delete game').enabled, isFalse);
+    });
+
+    testWidgets('Edit game opens the form with the game filled in', (
+      tester,
+    ) async {
+      await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g1'));
+
+      await tester.tap(find.byTooltip('Manage game'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit game'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Save changes'), findsOneWidget);
+      expect(
+        find.widgetWithText(TextFormField, 'Weekly Zakovat #7'),
+        findsOneWidget,
       );
     });
   });
