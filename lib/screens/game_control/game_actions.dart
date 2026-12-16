@@ -130,7 +130,8 @@ Future<bool> switchRound(BuildContext context, Game game, int round) async {
               'can still be corrected.'
         : 'The game goes back to round $round. Scores already entered for '
               'later rounds are kept.',
-    confirm: 'Start round $round',
+    // Short label: "Start round 3" didn't fit the dialog button.
+    confirm: 'Start',
   );
   if (!ok || !context.mounted) return false;
   try {

@@ -404,7 +404,7 @@ void main() {
 
       await tester.tap(find.text('Next round'));
       await tester.pumpAndSettle();
-      await tester.tap(dialogButton('Start round 3'));
+      await tester.tap(dialogButton('Start'));
       await tester.pumpAndSettle();
 
       expect(_game(container, 'g3').currentRound, 3);
