@@ -18,6 +18,8 @@ class TeamView extends ConsumerWidget {
     final text = Theme.of(context).textTheme;
     final me = ref.watch(authProvider).value;
     final people = ref.watch(teamMembersProvider(team.id));
+    // keeps games loaded: leaving checks which games the team is in
+    ref.watch(gamesProvider);
     final users = people.value ?? const <String, AppUser>{};
     final pending = team.invitedIds.length;
     final amCaptain = me != null && team.isCaptain(me.id);
@@ -45,9 +47,8 @@ class TeamView extends ConsumerWidget {
             ),
           ),
         ),
-        const SizedBox(height: 24),
-        Text('Members', style: text.titleMedium),
         const SizedBox(height: 8),
+        const WfSectionLabel('Members'),
         if (people.isLoading && users.isEmpty)
           const Padding(
             padding: EdgeInsets.all(24),
@@ -82,9 +83,8 @@ class TeamView extends ConsumerWidget {
             ),
           ),
         if (amCaptain) ...[
-          const SizedBox(height: 24),
-          Text('Invite players', style: text.titleMedium),
           const SizedBox(height: 8),
+          const WfSectionLabel('Invite players'),
           if (team.spotsLeft > 0)
             _InviteMore(team: team)
           else
@@ -153,15 +153,21 @@ class TeamView extends ConsumerWidget {
     final others = team.memberIds.where((id) => id != me.id).toList();
     final String message;
     if (others.isEmpty) {
-      final registered = [
+      final games = [
         for (final g in ref.read(gamesProvider).value ?? const <Game>[])
-          if (g.status == GameStatus.upcoming && g.isRegistered(team.id))
-            g.title,
+          if (g.isRegistered(team.id)) g,
       ];
+      final upcoming = [
+        for (final g in games)
+          if (g.status == GameStatus.upcoming) g.title,
+      ];
+      // a team that already played is kept for past results, see leaveTeam
+      final played = games.any((g) => g.status == GameStatus.finished);
       message =
-          "You're the last player, so the team will be deleted."
-          '${registered.isEmpty ? '' : ' Its registration for '
-                    '${registered.join(', ')} will be cancelled.'}';
+          "You're the last player, so the team will be "
+          '${played ? 'closed. Its past results stay.' : 'deleted.'}'
+          '${upcoming.isEmpty ? '' : ' Its registration for '
+                    '${upcoming.join(', ')} will be cancelled.'}';
     } else if (team.isCaptain(me.id)) {
       final next = users[others.first]?.name ?? 'the next player';
       message = '$next becomes the captain.';

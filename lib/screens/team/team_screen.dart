@@ -169,9 +169,8 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
               ),
             ),
           ),
-          const SizedBox(height: 24),
-          Text('Create team', style: text.titleMedium),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
+          const WfSectionLabel('Create team'),
           TextFormField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Team name'),
