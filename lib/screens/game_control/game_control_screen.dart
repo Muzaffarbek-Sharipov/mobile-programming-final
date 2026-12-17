@@ -44,6 +44,9 @@ class GameControlScreen extends ConsumerWidget {
     String gameId, {
     GameControlTab? tab,
   }) {
+    // A SnackBar left over from the Dashboard ("… finished") would float
+    // over Game Control's bottom bar and swallow taps on Start / Undo.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     return Navigator.push(
       context,
       MaterialPageRoute<void>(
@@ -148,82 +151,93 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
     return WfTheme(
       child: Builder(
         builder: (context) {
-          final text = Theme.of(context).textTheme;
+          final theme = Theme.of(context);
+          final text = theme.textTheme;
           final live = game.status == GameStatus.live;
-          return Scaffold(
-            appBar: AppBar(
-              titleSpacing: 0,
-              toolbarHeight: 64,
-              title: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    game.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelLarge?.copyWith(color: Wf.muted),
-                  ),
-                  // Shrinks instead of cutting "Registered teams" off next to
-                  // the status badge on narrow phones.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(_tab.title),
+          // The tabs keep their main buttons (Start, Undo, Next round) in a
+          // bar at the bottom. SnackBars float above that bar instead of
+          // covering it for four seconds.
+          return Theme(
+            data: theme.copyWith(
+              snackBarTheme: theme.snackBarTheme.copyWith(
+                insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+              ),
+            ),
+            child: Scaffold(
+              appBar: AppBar(
+                titleSpacing: 0,
+                toolbarHeight: 64,
+                title: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      game.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.labelLarge?.copyWith(color: Wf.muted),
+                    ),
+                    // Shrinks instead of cutting "Registered teams" off next to
+                    // the status badge on narrow phones.
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: Alignment.centerLeft,
+                      child: Text(_tab.title),
+                    ),
+                  ],
+                ),
+                actions: [
+                  if (live && _tab == GameControlTab.scoring) ...[
+                    const WfBadge('Live', dark: true),
+                    TextButton(
+                      style: TextButton.styleFrom(foregroundColor: Wf.ink),
+                      onPressed: () => showEndGameDialog(context, game),
+                      child: const Text('End game'),
+                    ),
+                  ] else
+                    switch (game.status) {
+                      GameStatus.upcoming => const WfBadge('Not started'),
+                      GameStatus.live => const WfBadge('Live', dark: true),
+                      GameStatus.finished => const WfBadge('Finished'),
+                    },
+                  IconButton(
+                    tooltip: 'Manage game',
+                    icon: const Icon(Icons.more_vert),
+                    onPressed: () => showManageGameSheet(
+                      context,
+                      game,
+                      popOnDelete: true,
+                      onShowTab: _show,
+                    ),
                   ),
                 ],
-              ),
-              actions: [
-                if (live && _tab == GameControlTab.scoring) ...[
-                  const WfBadge('Live', dark: true),
-                  TextButton(
-                    style: TextButton.styleFrom(foregroundColor: Wf.ink),
-                    onPressed: () => showEndGameDialog(context, game),
-                    child: const Text('End game'),
-                  ),
-                ] else
-                  switch (game.status) {
-                    GameStatus.upcoming => const WfBadge('Not started'),
-                    GameStatus.live => const WfBadge('Live', dark: true),
-                    GameStatus.finished => const WfBadge('Finished'),
-                  },
-                IconButton(
-                  tooltip: 'Manage game',
-                  icon: const Icon(Icons.more_vert),
-                  onPressed: () => showManageGameSheet(
-                    context,
-                    game,
-                    popOnDelete: true,
-                    onShowTab: _show,
-                  ),
+                bottom: TabBar(
+                  controller: _tabs,
+                  tabs: [
+                    for (final tab in GameControlTab.values)
+                      Tab(text: tab.tabLabel),
+                  ],
                 ),
-              ],
-              bottom: TabBar(
+              ),
+              body: TabBarView(
                 controller: _tabs,
-                tabs: [
-                  for (final tab in GameControlTab.values)
-                    Tab(text: tab.tabLabel),
+                children: [
+                  TeamsTab(game: game),
+                  QuestionsTab(
+                    game: game,
+                    round: _questionsRound.clamp(1, game.roundCount),
+                    onRoundChanged: (r) => setState(() => _questionsRound = r),
+                  ),
+                  ScoresTab(game: game, onShowTab: _show),
                 ],
               ),
+              floatingActionButton: _tab == GameControlTab.questions
+                  ? FloatingActionButton.extended(
+                      onPressed: _addQuestion,
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add question'),
+                    )
+                  : null,
             ),
-            body: TabBarView(
-              controller: _tabs,
-              children: [
-                TeamsTab(game: game),
-                QuestionsTab(
-                  game: game,
-                  round: _questionsRound.clamp(1, game.roundCount),
-                  onRoundChanged: (r) => setState(() => _questionsRound = r),
-                ),
-                ScoresTab(game: game, onShowTab: _show),
-              ],
-            ),
-            floatingActionButton: _tab == GameControlTab.questions
-                ? FloatingActionButton.extended(
-                    onPressed: _addQuestion,
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add question'),
-                  )
-                : null,
           );
         },
       ),

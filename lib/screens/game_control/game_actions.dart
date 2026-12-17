@@ -101,8 +101,9 @@ Future<bool> startGame(BuildContext context, Game game, {int round = 1}) async {
     title: 'Start ${game.title}?',
     message:
         'The game goes live in round $round for every student and '
-        'registration closes. ${game.registeredTeamIds.length} teams are '
-        'playing.',
+        'registration closes. '
+        '${plural(game.registeredTeamIds.length, 'team')} '
+        '${game.registeredTeamIds.length == 1 ? 'is' : 'are'} playing.',
     confirm: 'Start game',
   );
   if (!ok || !context.mounted) return false;

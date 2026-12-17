@@ -29,6 +29,10 @@ void showActionError(BuildContext context, Object error) {
     ..showSnackBar(SnackBar(content: Text(message)));
 }
 
+/// "1 team", "3 teams". [many] defaults to [one] + "s".
+String plural(int n, String one, [String? many]) =>
+    '$n ${n == 1 ? one : (many ?? '${one}s')}';
+
 /// Shows a short confirmation in a SnackBar.
 void showDone(BuildContext context, String message, {SnackBarAction? action}) {
   ScaffoldMessenger.of(context)
