@@ -108,6 +108,51 @@ void main() {
       );
     });
 
+    test('last member leaving cancels upcoming registrations', () async {
+      await logIn('240118');
+      final team = await teams().createTeam('Solo', []);
+      await settle();
+      await games().register('g1');
+      await settle();
+      expect(game('g1').registeredTeamIds, contains(team.id));
+
+      await teams().leaveTeam(team.id);
+      await settle();
+      expect(game('g1').registeredTeamIds, isNot(contains(team.id)));
+    });
+
+    test("last player can't leave during a live game", () async {
+      await logIn('240115'); // Mantiq captain, Mantiq plays the live g3
+      await teams().removeMember('t5', 'u16');
+      await settle();
+
+      expect(
+        teams().leaveTeam('t5'),
+        throwsMessage(
+          'Your team is in a live game. You can leave after it ends.',
+        ),
+      );
+    });
+
+    test('a team that already played is kept for past results', () async {
+      await logIn('100001');
+      await games().endGame('g3');
+      await auth().signOut();
+      await logIn('240115');
+      await teams().removeMember('t5', 'u16');
+      await teams().leaveTeam('t5');
+      await settle();
+
+      final mantiq = container
+          .read(teamsProvider)
+          .value!
+          .firstWhere((t) => t.id == 't5');
+      expect(mantiq.memberIds, isEmpty);
+      expect(mantiq.name, 'Mantiq');
+      expect(game('g5').registeredTeamIds, contains('t5'));
+      expect(container.read(myTeamProvider), isNull);
+    });
+
     test('invite and decline', () async {
       await logIn('240101');
       await teams().invite('t1', '240120');
