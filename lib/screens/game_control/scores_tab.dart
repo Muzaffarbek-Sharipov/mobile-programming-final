@@ -7,6 +7,7 @@ import '../../providers/providers.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 import 'end_game_dialog.dart';
+import 'game_actions.dart';
 import 'game_control_screen.dart';
 
 /// Scoring tab of Game Control.
@@ -119,11 +120,12 @@ class _ReadyToStartState extends ConsumerState<_ReadyToStart> {
             children: [
               SizedBox(
                 width: double.infinity,
-                // TODO(aslbek): confirm + gamesProvider.startGame (Dec 21).
+                // Once live, this tab rebuilds as the scoring view.
                 child: WfButton(
                   'Start game',
                   primary: true,
-                  onPressed: () => showComingSoon(context, 'Starting the game'),
+                  onPressed: () =>
+                      startGame(context, game, round: _startRound + 1),
                 ),
               ),
               TextButton(
@@ -332,9 +334,11 @@ class _ScoringState extends ConsumerState<_Scoring>
                   for (var r = 1; r <= _game.roundCount; r++) 'Round $r',
                 ],
                 selected: _round - 1,
-                // can fix earlier rounds, but not score one that hasn't started
+                // can fix earlier rounds, but not score one that hasn't
+                // started; tapping a later round offers to start it
                 enabledCount: _live ? _currentRound : null,
                 onSelected: (i) => setState(() => _round = i + 1),
+                onLockedSelected: (i) => switchRound(context, _game, i + 1),
               ),
               if (_live) ...[
                 const SizedBox(height: 16),
@@ -450,18 +454,13 @@ class _ScoringState extends ConsumerState<_Scoring>
                     ? WfButton(
                         'End game',
                         primary: true,
-                        onPressed: () => showEndGameDialog(
-                          context,
-                          _game,
-                          ref.read(leaderboardProvider(_game.id)),
-                        ),
+                        onPressed: () => showEndGameDialog(context, _game),
                       )
-                    // TODO(aslbek): gamesProvider.setRound (Dec 16).
                     : WfButton(
                         'Next round',
                         primary: true,
                         onPressed: () =>
-                            showComingSoon(context, 'Switching rounds'),
+                            switchRound(context, _game, _currentRound + 1),
                       ),
               ],
             ),

@@ -3,32 +3,60 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../game_control/game_actions.dart';
 import '../game_control/game_control_screen.dart';
 import 'coordinator_data.dart';
 import 'wireframe_style.dart';
 
-/// "Manage game" bottom sheet from the ⋮ button (wireframe C2).
-Future<void> showManageGameSheet(BuildContext context, Game game) {
+/// "Manage game" bottom sheet from the ⋮ button (wireframe C2): Edit
+/// (upcoming only), Duplicate, Registered teams, Questions and Delete (not
+/// while live).
+///
+/// From Game Control pass [onShowTab] so Teams / Questions switch tabs
+/// instead of opening the screen again, and [popOnDelete] so a deleted game
+/// closes the screen.
+Future<void> showManageGameSheet(
+  BuildContext context,
+  Game game, {
+  bool popOnDelete = false,
+  ValueChanged<GameControlTab>? onShowTab,
+}) {
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Wf.card,
     isScrollControlled: true,
     // Keep the coordinator look inside the sheet's own route.
     builder: (_) => WfTheme(
-      child: _ManageGameSheet(game: game, host: context),
+      child: _ManageGameSheet(
+        game: game,
+        host: context,
+        popOnDelete: popOnDelete,
+        onShowTab: onShowTab,
+      ),
     ),
   );
 }
 
 class _ManageGameSheet extends ConsumerWidget {
-  const _ManageGameSheet({required this.game, required this.host});
+  const _ManageGameSheet({
+    required this.game,
+    required this.host,
+    required this.popOnDelete,
+    required this.onShowTab,
+  });
 
   final Game game;
+  final bool popOnDelete;
+  final ValueChanged<GameControlTab>? onShowTab;
 
   /// Context of the screen that opened the sheet, used after it closes.
   final BuildContext host;
 
   static final _date = DateFormat('d MMM');
+
+  void _show(GameControlTab tab) => onShowTab != null
+      ? onShowTab!(tab)
+      : GameControlScreen.open(host, game.id, tab: tab);
 
   String get _state => switch (game.status) {
     GameStatus.upcoming when game.isFull => 'Registration full',
@@ -81,7 +109,7 @@ class _ManageGameSheet extends ConsumerWidget {
               title: 'Edit game',
               subtitle: 'Until the game starts',
               enabled: game.status == GameStatus.upcoming,
-              onTap: () => go(() => showComingSoon(host, 'Editing')),
+              onTap: () => go(() => editGame(host, game)),
             ),
             _Item(
               icon: Icons.copy_outlined,
@@ -93,32 +121,25 @@ class _ManageGameSheet extends ConsumerWidget {
               icon: Icons.group_outlined,
               title: 'Registered teams',
               subtitle: '${game.registeredTeamIds.length} / ${game.teamLimit}',
-              onTap: () => go(
-                () => GameControlScreen.open(
-                  host,
-                  game.id,
-                  tab: GameControlTab.teams,
-                ),
-              ),
+              onTap: () => go(() => _show(GameControlTab.teams)),
             ),
             _Item(
               icon: Icons.menu_book_outlined,
               title: 'Questions',
               subtitle: '$questions added · $hidden',
-              onTap: () => go(
-                () => GameControlScreen.open(
-                  host,
-                  game.id,
-                  tab: GameControlTab.questions,
-                ),
-              ),
+              onTap: () => go(() => _show(GameControlTab.questions)),
             ),
             _Item(
               icon: Icons.delete_outline,
               title: 'Delete game',
               subtitle: 'Not available while live',
               enabled: game.status != GameStatus.live,
-              onTap: () => go(() => showComingSoon(host, 'Deleting')),
+              onTap: () => go(() async {
+                final deleted = await deleteGame(host, game);
+                if (deleted && popOnDelete && host.mounted) {
+                  Navigator.pop(host);
+                }
+              }),
             ),
             const SizedBox(height: 8),
           ],

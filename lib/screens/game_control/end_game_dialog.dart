@@ -1,18 +1,19 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// "End this game?" dialog with the top 3 teams (wireframe C6).
 ///
-/// [board] is the game's `leaderboardProvider` list, best first.
-///
-/// TODO(aslbek): call `gamesProvider.endGame` on confirm (Dec 16).
-Future<void> showEndGameDialog(
-  BuildContext context,
-  Game game,
-  List<LeaderboardEntry> board,
-) async {
+/// On "End game" it calls `gamesProvider.endGame`: the game moves to
+/// Finished, scores lock and questions show in Past Questions. Returns
+/// whether the game was ended.
+Future<bool> showEndGameDialog(BuildContext context, Game game) async {
+  final container = ProviderScope.containerOf(context, listen: false);
+  final board = container.read(leaderboardProvider(game.id));
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) {
@@ -90,7 +91,18 @@ Future<void> showEndGameDialog(
     },
   );
 
-  if (confirmed == true && context.mounted) {
-    showComingSoon(context, 'Ending the game');
+  if (confirmed != true) return false;
+  try {
+    await container.read(gamesProvider.notifier).endGame(game.id);
+  } catch (e) {
+    if (context.mounted) showActionError(context, e);
+    return false;
   }
+  if (context.mounted) {
+    showDone(
+      context,
+      '${game.title} finished. Questions are in Past Questions.',
+    );
+  }
+  return true;
 }

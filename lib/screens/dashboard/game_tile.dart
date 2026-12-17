@@ -256,7 +256,7 @@ class _LiveBody extends ConsumerWidget {
             ),
             WfButton(
               'End game',
-              onPressed: () => showEndGameDialog(context, game, board),
+              onPressed: () => showEndGameDialog(context, game),
             ),
           ],
         ),

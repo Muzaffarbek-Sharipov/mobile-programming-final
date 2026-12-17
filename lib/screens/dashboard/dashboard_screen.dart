@@ -5,6 +5,7 @@ import '../../app.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../widgets/state_views.dart';
+import '../game_control/game_actions.dart';
 import 'game_tile.dart';
 import 'wireframe_style.dart';
 
@@ -77,9 +78,8 @@ class DashboardScreen extends ConsumerWidget {
               ),
               _ => const LoadingView(),
             },
-            // TODO(aslbek): open GameFormSheet (Dec 16).
             floatingActionButton: FloatingActionButton.extended(
-              onPressed: () => showComingSoon(context, 'Create Game form'),
+              onPressed: () => createGame(context),
               icon: const Icon(Icons.add),
               label: const Text('New game'),
             ),

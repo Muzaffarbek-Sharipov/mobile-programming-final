@@ -177,11 +177,7 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
                   const WfBadge('Live', dark: true),
                   TextButton(
                     style: TextButton.styleFrom(foregroundColor: Wf.ink),
-                    onPressed: () => showEndGameDialog(
-                      context,
-                      game,
-                      ref.read(leaderboardProvider(game.id)),
-                    ),
+                    onPressed: () => showEndGameDialog(context, game),
                     child: const Text('End game'),
                   ),
                 ] else
@@ -193,7 +189,12 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
                 IconButton(
                   tooltip: 'Manage game',
                   icon: const Icon(Icons.more_vert),
-                  onPressed: () => showManageGameSheet(context, game),
+                  onPressed: () => showManageGameSheet(
+                    context,
+                    game,
+                    popOnDelete: true,
+                    onShowTab: _show,
+                  ),
                 ),
               ],
               bottom: TabBar(
