@@ -374,7 +374,7 @@ void main() {
       tester,
     ) async {
       await pumpTeam(tester, await signedIn('240101'));
-      expect(find.text('Invite players'), findsOneWidget);
+      expect(find.text('INVITE PLAYERS'), findsOneWidget);
 
       await addId(tester, '240102');
       expect(find.text('Jasur Aliyev is already in your team'), findsOneWidget);
@@ -401,7 +401,27 @@ void main() {
 
       expect(find.text('Jasur Aliyev (you)'), findsOneWidget);
       expect(find.byIcon(Icons.person_remove_outlined), findsNothing);
-      expect(find.text('Invite players'), findsNothing);
+      expect(find.text('INVITE PLAYERS'), findsNothing);
+    });
+
+    testWidgets('last player of a team that played: closed, not deleted', (
+      tester,
+    ) async {
+      // Mantiq played Weekly Zakovat #5, captain 240115 with 240116
+      final container = await signedIn('240115');
+      await container.read(teamsProvider.notifier).removeMember('t5', 'u16');
+      await pumpTeam(tester, container);
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Leave team'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text(
+          "You're the last player, so the team will be closed. "
+          'Its past results stay.',
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('member leaves and sees the create form', (tester) async {
