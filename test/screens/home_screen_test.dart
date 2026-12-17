@@ -102,4 +102,31 @@ void main() {
       await tester.pumpAndSettle();
     }
   });
+
+  testWidgets('filter chips show one status at a time', (tester) async {
+    await pumpHome(tester, studentId: '240101');
+    final chip = find.byType(ChoiceChip);
+    expect(chip, findsNWidgets(4));
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Live'));
+    await tester.pumpAndSettle();
+    expect(find.text('NUU Zakovat Cup: Autumn Final'), findsOneWidget);
+    expect(find.text('Weekly Zakovat #7'), findsNothing);
+    expect(find.text('PAST GAMES'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Upcoming'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weekly Zakovat #7'), findsOneWidget);
+    expect(find.text('Round 2 in progress'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Finished'));
+    await tester.pumpAndSettle();
+    expect(find.text('Weekly Zakovat #6'), findsOneWidget);
+    expect(find.text('UPCOMING GAMES'), findsNothing);
+
+    await tester.tap(find.widgetWithText(ChoiceChip, 'All'));
+    await tester.pumpAndSettle();
+    expect(find.text('Round 2 in progress'), findsOneWidget);
+    expect(find.text('UPCOMING GAMES'), findsOneWidget);
+  });
 }

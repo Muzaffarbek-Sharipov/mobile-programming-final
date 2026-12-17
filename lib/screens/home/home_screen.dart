@@ -79,16 +79,33 @@ class _HomeNavBar extends StatelessWidget {
   }
 }
 
-class _GameList extends ConsumerWidget {
+class _GameList extends ConsumerStatefulWidget {
   const _GameList({required this.games});
 
   final List<Game> games;
 
-  List<Game> _with(GameStatus status) =>
-      games.where((g) => g.status == status).toList()
-        ..sort((a, b) => a.startTime.compareTo(b.startTime));
+  @override
+  ConsumerState<_GameList> createState() => _GameListState();
+}
 
-  void _open(BuildContext context, Game game) {
+class _GameListState extends ConsumerState<_GameList> {
+  // null = All
+  GameStatus? _filter;
+
+  static const _filters = [
+    (null, 'All'),
+    (GameStatus.upcoming, 'Upcoming'),
+    (GameStatus.live, 'Live'),
+    (GameStatus.finished, 'Finished'),
+  ];
+
+  List<Game> _with(GameStatus status) {
+    if (_filter != null && _filter != status) return const [];
+    return widget.games.where((g) => g.status == status).toList()
+      ..sort((a, b) => a.startTime.compareTo(b.startTime));
+  }
+
+  void _open(Game game) {
     Navigator.pushNamed(
       context,
       game.status == GameStatus.upcoming
@@ -99,7 +116,7 @@ class _GameList extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final myTeamId = ref.watch(myTeamProvider)?.id;
     final live = _with(GameStatus.live);
     final upcoming = _with(GameStatus.upcoming);
@@ -111,29 +128,89 @@ class _GameList extends ConsumerWidget {
         key: ValueKey(g.id),
         game: g,
         registered: myTeamId != null && g.isRegistered(myTeamId),
-        onTap: () => _open(context, g),
+        onTap: () => _open(g),
       ),
     );
 
+    final nothing = switch (_filter) {
+      GameStatus.live when live.isEmpty => 'No live game right now.',
+      GameStatus.finished when finished.isEmpty => 'No finished games yet.',
+      _ => null,
+    };
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
+        _FilterChips(
+          filters: _filters,
+          selected: _filter,
+          onSelected: (f) => setState(() => _filter = f),
+        ),
+        const SizedBox(height: 12),
         for (final g in live)
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
-            child: _LiveBanner(game: g, onTap: () => _open(context, g)),
+            child: _LiveBanner(game: g, onTap: () => _open(g)),
           ),
-        const WfSectionLabel('Upcoming games'),
-        if (upcoming.isEmpty)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
-            child: Text('No upcoming games right now.'),
-          ),
-        for (final g in upcoming) card(g),
+        if (_filter == null || _filter == GameStatus.upcoming) ...[
+          const WfSectionLabel('Upcoming games'),
+          if (upcoming.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+              child: Text('No upcoming games right now.'),
+            ),
+          for (final g in upcoming) card(g),
+        ],
         if (finished.isNotEmpty) ...[
           const WfSectionLabel('Past games'),
           for (final g in finished) card(g),
         ],
+        if (nothing != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
+            child: Text(nothing),
+          ),
+      ],
+    );
+  }
+}
+
+/// All / Upcoming / Live / Finished. Black when selected, grey otherwise.
+class _FilterChips extends StatelessWidget {
+  const _FilterChips({
+    required this.filters,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<(GameStatus?, String)> filters;
+  final GameStatus? selected;
+  final ValueChanged<GameStatus?> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme.labelLarge;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final (status, label) in filters)
+          ChoiceChip(
+            label: Text(label),
+            selected: selected == status,
+            showCheckmark: false,
+            onSelected: (_) => onSelected(status),
+            backgroundColor: Wf.fill,
+            selectedColor: Wf.ink,
+            side: BorderSide.none,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            labelStyle: text?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: selected == status ? Colors.white : Wf.ink,
+            ),
+          ),
       ],
     );
   }
