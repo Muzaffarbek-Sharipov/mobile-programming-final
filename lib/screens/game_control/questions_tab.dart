@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../../widgets/state_views.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
+import 'control_widgets.dart';
 
 /// Questions tab of Game Control (wireframe C4): round tabs, draft note and
 /// the question + answer list for the selected round. Swipe a question to
@@ -58,75 +60,83 @@ class QuestionsTab extends ConsumerWidget {
     ).where((q) => q.round == round).toList();
     final finished = game.status == GameStatus.finished;
 
-    return Column(
+    return ListView(
+      // Bottom padding keeps the last row clear of the FAB.
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s4, Wf.s4, 96),
       children: [
-        _RoundTabs(
-          count: game.roundCount,
-          selected: round,
-          onSelected: onRoundChanged,
-        ),
-        Expanded(
-          child: ListView(
-            // Bottom padding keeps the last row clear of the FAB.
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-            children: [
-              finished
-                  ? const WfNote(
-                      'Visible to students in Past Questions.',
-                      icon: Icons.visibility_outlined,
-                    )
-                  : const WfNote(
-                      'Draft. Hidden from students until the game ends.',
-                      icon: Icons.visibility_off_outlined,
-                    ),
-              WfSectionLabel(
-                '${questions.length} questions',
-                trailing: TextButton(
-                  style: TextButton.styleFrom(foregroundColor: Wf.ink),
-                  onPressed: () => showComingSoon(context, 'Bulk add'),
-                  child: const Text('Bulk add by paste'),
+        Row(
+          children: [
+            Expanded(
+              child: RoundPicker(
+                count: game.roundCount,
+                selected: round,
+                onSelected: onRoundChanged,
+              ),
+            ),
+            const SizedBox(width: Wf.s2),
+            IconButton(
+              tooltip: 'Add round',
+              style: IconButton.styleFrom(
+                backgroundColor: Wf.fill,
+                foregroundColor: Wf.ink,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Wf.radius),
                 ),
               ),
-              if (questions.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.all(32),
-                  child: Text(
-                    'No questions for round $round yet',
-                    textAlign: TextAlign.center,
-                    style: text.titleMedium,
-                  ),
-                )
-              else ...[
-                Card(
-                  clipBehavior: Clip.antiAlias,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    child: Column(
-                      children: [
-                        for (final (i, q) in questions.indexed)
-                          Dismissible(
-                            key: ValueKey(q.id),
-                            direction: DismissDirection.endToStart,
-                            background: const _DeleteBackground(),
-                            confirmDismiss: (_) => _delete(context, ref, q),
-                            child: _QuestionRow(number: i + 1, question: q),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    'Swipe a question left to delete it.',
-                    textAlign: TextAlign.center,
-                    style: text.bodySmall?.copyWith(color: Wf.muted),
-                  ),
-                ),
-              ],
-            ],
+              icon: const Icon(Icons.add_rounded),
+              onPressed: () => showComingSoon(context, 'Adding rounds'),
+            ),
+          ],
+        ),
+        const SizedBox(height: Wf.s4),
+        finished
+            ? const WfNote(
+                'Visible to students in Past Questions.',
+                icon: Icons.visibility_rounded,
+              )
+            : const WfNote(
+                'Draft. Hidden from students until the game ends.',
+                icon: Icons.visibility_off_rounded,
+              ),
+        WfSectionLabel(
+          '${questions.length} questions',
+          trailing: TextButton(
+            style: TextButton.styleFrom(minimumSize: const Size(48, 40)),
+            onPressed: () => showComingSoon(context, 'Bulk add'),
+            child: const Text('Bulk add by paste'),
           ),
         ),
+        if (questions.isEmpty)
+          SizedBox(
+            height: 280,
+            child: EmptyState(
+              icon: Icons.quiz_rounded,
+              art: WfArtwork.questions,
+              message: 'No questions for round $round yet',
+            ),
+          )
+        else ...[
+          for (final (i, q) in questions.indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Wf.s3),
+              child: ClipRRect(
+                // Clips the red swipe background to the card's corners.
+                borderRadius: BorderRadius.circular(Wf.radius),
+                child: Dismissible(
+                  key: ValueKey(q.id),
+                  direction: DismissDirection.endToStart,
+                  background: const _DeleteBackground(),
+                  confirmDismiss: (_) => _delete(context, ref, q),
+                  child: _QuestionCard(number: i + 1, question: q),
+                ),
+              ),
+            ),
+          Text(
+            'Swipe a question left to delete it.',
+            textAlign: TextAlign.center,
+            style: text.bodySmall?.copyWith(color: Wf.muted),
+          ),
+        ],
       ],
     );
   }
@@ -138,76 +148,18 @@ class _DeleteBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Wf.ink,
+      color: Wf.danger,
       alignment: Alignment.centerRight,
-      padding: const EdgeInsets.symmetric(horizontal: 24),
-      child: const Row(
+      padding: const EdgeInsets.symmetric(horizontal: Wf.s6),
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.delete_outline, color: Colors.white),
-          SizedBox(width: 8),
-          Text('Delete', style: TextStyle(color: Colors.white)),
-        ],
-      ),
-    );
-  }
-}
-
-class _RoundTabs extends StatelessWidget {
-  const _RoundTabs({
-    required this.count,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final int count;
-  final int selected;
-  final ValueChanged<int> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      color: Wf.card,
-      height: 48,
-      child: Row(
-        children: [
-          Expanded(
-            child: ListView(
-              scrollDirection: Axis.horizontal,
-              children: [
-                for (var r = 1; r <= count; r++)
-                  InkWell(
-                    onTap: () => onSelected(r),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        border: Border(
-                          bottom: BorderSide(
-                            color: r == selected ? Wf.ink : Colors.transparent,
-                            width: 3,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        'Round $r',
-                        style: text.titleSmall?.copyWith(
-                          fontWeight: r == selected
-                              ? FontWeight.w700
-                              : FontWeight.w400,
-                          color: r == selected ? Wf.ink : Wf.muted,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          IconButton(
-            tooltip: 'Add round',
-            icon: const Icon(Icons.add),
-            onPressed: () => showComingSoon(context, 'Adding rounds'),
+          const Icon(Icons.delete_rounded, color: Colors.white),
+          const SizedBox(width: Wf.s2),
+          Text(
+            'Delete',
+            style: Theme.of(context).textTheme.labelLarge
+                ?.copyWith(color: Colors.white),
           ),
         ],
       ),
@@ -215,8 +167,8 @@ class _RoundTabs extends StatelessWidget {
   }
 }
 
-class _QuestionRow extends StatelessWidget {
-  const _QuestionRow({required this.number, required this.question});
+class _QuestionCard extends StatelessWidget {
+  const _QuestionCard({required this.number, required this.question});
 
   final int number;
   final Question question;
@@ -225,38 +177,51 @@ class _QuestionRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final missing = question.answer.isEmpty;
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 32,
-            child: Text(
-              '$number',
-              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  question.text,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(Wf.s4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 32,
+              height: 32,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: Wf.lapisSoft,
+                borderRadius: BorderRadius.circular(Wf.radiusSm),
+              ),
+              child: Text(
+                '$number',
+                style: text.labelLarge?.copyWith(
+                  color: Wf.lapis,
+                  fontWeight: FontWeight.w800,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  missing ? 'Answer missing' : 'Answer: ${question.answer}',
-                  style: text.bodyMedium?.copyWith(color: Wf.muted),
-                ),
-              ],
+              ),
             ),
-          ),
-          if (missing) ...[
-            const SizedBox(width: 8),
-            const WfBadge('No answer'),
+            const SizedBox(width: Wf.s3),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(question.text, style: text.titleSmall),
+                  const SizedBox(height: Wf.s2),
+                  Text(
+                    missing ? 'Answer missing' : 'Answer: ${question.answer}',
+                    style: text.bodyMedium?.copyWith(
+                      color: missing ? Wf.danger : Wf.muted,
+                      fontWeight: missing ? FontWeight.w600 : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (missing) ...[
+              const SizedBox(width: Wf.s2),
+              const WfBadge('No answer'),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

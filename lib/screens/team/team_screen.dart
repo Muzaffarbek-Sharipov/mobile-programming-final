@@ -9,6 +9,7 @@ import '../dashboard/wireframe_style.dart';
 import 'invite_card.dart';
 import 'student_id_field.dart';
 import 'my_invites_provider.dart';
+import 'team_seats.dart';
 import 'team_view.dart';
 
 class TeamScreen extends ConsumerWidget {
@@ -131,97 +132,135 @@ class _CreateTeamFormState extends ConsumerState<_CreateTeamForm> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
 
+    // an invite to accept is the main thing then, creating comes second
+    final hasInvites = widget.invites.isNotEmpty;
+
     return Form(
       key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          for (final team in widget.invites) ...[
-            InviteCard(
-              key: ValueKey(team.id),
-              team: team,
-              fromRegistration: widget.fromRegistration,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(Wf.s4),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const SizedBox(height: Wf.s2),
+            const Center(child: WfArt(WfArtwork.team, height: 132)),
+            const SizedBox(height: Wf.s4),
+            Text(
+              widget.fromRegistration
+                  ? 'You need a team to register'
+                  : "You're not in a team yet",
+              textAlign: TextAlign.center,
+              style: text.titleLarge,
             ),
-            const SizedBox(height: 16),
-          ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.fromRegistration
-                        ? 'You need a team to register'
-                        : "You're not in a team yet",
-                    style: text.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Create it once and use it for every game. You will be '
-                    'the captain. Teammates get an invite and join with '
-                    'one tap.',
-                    style: text.bodyMedium?.copyWith(color: Wf.muted),
-                  ),
-                ],
+            const SizedBox(height: Wf.s2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Wf.s2),
+              child: Text(
+                'Create it once and use it for every game. You will be '
+                'the captain. Teammates get an invite and join with '
+                'one tap.',
+                textAlign: TextAlign.center,
+                style: text.bodyMedium?.copyWith(color: Wf.muted),
               ),
             ),
-          ),
-          const SizedBox(height: 8),
-          const WfSectionLabel('Create team'),
-          TextFormField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Team name'),
-            textCapitalization: TextCapitalization.words,
-            maxLength: 30,
-            validator: Validators.teamName,
-          ),
-          const SizedBox(height: 4),
-          StudentIdField(
-            controller: _studentId,
-            error: _idError,
-            busy: _checking,
-            onAdd: _addInvite,
-            onChanged: (_) {
-              if (_idError != null) setState(() => _idError = null);
-            },
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Players: ${_invites.length + 1} / ${Team.maxSize} (you + invites)',
-            style: text.bodySmall?.copyWith(color: Wf.muted),
-          ),
-          if (_invites.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final id in _invites)
-                  InputChip(
-                    label: Text(
-                      _names[id] == null ? id : '${_names[id]} · $id',
+            const SizedBox(height: Wf.s4),
+            for (final team in widget.invites) ...[
+              InviteCard(
+                key: ValueKey(team.id),
+                team: team,
+                fromRegistration: widget.fromRegistration,
+              ),
+              const SizedBox(height: Wf.s3),
+            ],
+            const WfSectionLabel('Create team'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(Wf.s4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      controller: _name,
+                      decoration: const InputDecoration(labelText: 'Team name'),
+                      textCapitalization: TextCapitalization.words,
+                      maxLength: 30,
+                      validator: Validators.teamName,
                     ),
-                    onDeleted: _busy
-                        ? null
-                        : () => setState(() => _invites.remove(id)),
-                  ),
-              ],
+                    const SizedBox(height: Wf.s1),
+                    StudentIdField(
+                      controller: _studentId,
+                      error: _idError,
+                      busy: _checking,
+                      onAdd: _addInvite,
+                      onChanged: (_) {
+                        if (_idError != null) setState(() => _idError = null);
+                      },
+                    ),
+                    const SizedBox(height: Wf.s4),
+                    TeamSeats(taken: 1, pending: _invites.length),
+                    const SizedBox(height: Wf.s2),
+                    Text(
+                      'Players: ${_invites.length + 1} / ${Team.maxSize} '
+                      '(you + invites)',
+                      style: text.bodySmall?.copyWith(color: Wf.muted),
+                    ),
+                    AnimatedSize(
+                      duration: Wf.motion(context, Wf.smooth),
+                      curve: Wf.curve,
+                      alignment: Alignment.topCenter,
+                      child: _invites.isEmpty
+                          ? const SizedBox(width: double.infinity)
+                          : Padding(
+                              padding: const EdgeInsets.only(top: Wf.s3),
+                              child: Wrap(
+                                spacing: Wf.s2,
+                                runSpacing: Wf.s2,
+                                children: [
+                                  for (final id in _invites)
+                                    InputChip(
+                                      label: Text(
+                                        _names[id] == null
+                                            ? id
+                                            : '${_names[id]} · $id',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      onDeleted: _busy
+                                          ? null
+                                          : () => setState(
+                                              () => _invites.remove(id),
+                                            ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                    ),
+                  ],
+                ),
+              ),
             ),
+            const SizedBox(height: Wf.s6),
+            WfPressable(
+              enabled: !_busy,
+              child: FilledButton(
+                onPressed: _busy ? null : _create,
+                style: hasInvites
+                    ? FilledButton.styleFrom(
+                        backgroundColor: Wf.fill,
+                        foregroundColor: Wf.ink,
+                      )
+                    : null,
+                child: _busy
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Create team'),
+              ),
+            ),
+            const SizedBox(height: Wf.s2),
           ],
-          const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _busy ? null : _create,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Text('Create team'),
-          ),
-        ],
+        ),
       ),
     );
   }

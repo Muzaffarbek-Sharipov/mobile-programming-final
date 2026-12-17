@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../dashboard/wireframe_style.dart';
 
 /// Create / Edit Game form. Not a route: a bottom sheet opened from the
 /// Dashboard that pops `true` when the game is saved. See docs/PLAN.md §4.
@@ -26,7 +27,12 @@ class GameFormSheet extends ConsumerStatefulWidget {
       isScrollControlled: true,
       showDragHandle: true,
       useSafeArea: true,
-      builder: (_) => GameFormSheet(gameId: gameId),
+      backgroundColor: Wf.card,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(Wf.radiusXl)),
+      ),
+      // the theme sits above the form so the pickers get it too
+      builder: (_) => WfTheme(child: GameFormSheet(gameId: gameId)),
     );
     return saved ?? false;
   }
@@ -181,143 +187,204 @@ class _GameFormSheetState extends ConsumerState<GameFormSheet> {
 
     if (_isEdit && _editing == null) {
       return const Padding(
-        padding: EdgeInsets.fromLTRB(16, 0, 16, 32),
-        child: Text('This game no longer exists.'),
+        padding: EdgeInsets.fromLTRB(Wf.s4, 0, Wf.s4, Wf.s8),
+        child: WfNote('This game no longer exists.'),
       );
     }
 
+    // Title on top, fields scroll, the save button stays pinned at the bottom
+    // (and above the keyboard).
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Wf.s5, 0, Wf.s5, Wf.s1),
+              child: Text(
                 _isEdit ? 'Edit game' : 'New game',
-                style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: text.headlineSmall,
               ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _title,
-                decoration: const InputDecoration(labelText: 'Title'),
-                textCapitalization: TextCapitalization.sentences,
-                textInputAction: TextInputAction.next,
-                maxLength: 60,
-                validator: (v) => _required(v, 'Enter a title'),
-              ),
-              TextFormField(
-                controller: _place,
-                decoration: const InputDecoration(
-                  labelText: 'Place',
-                  hintText: 'Main hall, room 101',
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(Wf.s4, 0, Wf.s4, Wf.s5),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: _fields(text),
                 ),
-                textInputAction: TextInputAction.next,
-                validator: (v) => _required(v, 'Enter a place'),
               ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _rules,
-                decoration: const InputDecoration(
-                  labelText: 'Rules (optional)',
-                  alignLabelWithHint: true,
-                ),
-                minLines: 2,
-                maxLines: 5,
-              ),
-              const SizedBox(height: 12),
-              _DateTimeField(
-                key: const ValueKey('start'),
-                label: 'Start',
-                value: _start,
-                format: _dateFormat,
-                enabled: !_started && !_saving,
-                validator: _checkStart,
-                onTap: () async {
-                  final picked = await _pick(_start);
-                  if (picked == null) return;
-                  setState(() {
-                    _start = picked;
-                    // keep the deadline sensible if the start moved before it
-                    if (!_deadline.isBefore(_start)) {
-                      _deadline = _start.subtract(const Duration(hours: 1));
-                    }
-                  });
-                },
-              ),
-              const SizedBox(height: 12),
-              _DateTimeField(
-                key: const ValueKey('deadline'),
-                label: 'Registration closes',
-                value: _deadline,
-                format: _dateFormat,
-                enabled: !_started && !_saving,
-                validator: _checkDeadline,
-                onTap: () async {
-                  final picked = await _pick(_deadline);
-                  if (picked != null) setState(() => _deadline = picked);
-                },
-              ),
-              const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            ),
+            WfBottomBar(
+              child: Row(
                 children: [
                   Expanded(
-                    child: _NumberField(
-                      controller: _teamLimit,
-                      label: 'Team limit',
-                      validator: _checkLimit,
+                    child: TextButton(
+                      style: TextButton.styleFrom(
+                        minimumSize: const Size(0, 52),
+                        foregroundColor: Wf.ink,
+                      ),
+                      onPressed: _saving
+                          ? null
+                          : () => Navigator.pop(context, false),
+                      child: const Text('Cancel'),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: Wf.s3),
                   Expanded(
-                    child: _NumberField(
-                      controller: _rounds,
-                      label: 'Rounds',
-                      enabled: !_started,
-                      validator: _checkRounds,
+                    flex: 2,
+                    child: WfPressable(
+                      enabled: !_saving,
+                      child: FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox.square(
+                                dimension: 20,
+                                child: CircularProgressIndicator.adaptive(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : Text(
+                                _isEdit ? 'Save changes' : 'Publish game',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                      ),
                     ),
                   ),
                 ],
               ),
-              if (_started) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'The game has started, so dates and rounds are locked.',
-                  style: text.bodySmall,
-                ),
-              ],
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  _error!,
-                  style: text.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-              ],
-              const SizedBox(height: 20),
-              FilledButton(
-                onPressed: _saving ? null : _save,
-                child: _saving
-                    ? const SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : Text(_isEdit ? 'Save changes' : 'Publish game'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _fields(TextTheme text) {
+    return [
+      if (_started) ...[
+        const SizedBox(height: Wf.s3),
+        const WfNote(
+          'The game has started, so dates and rounds are locked.',
+          icon: Icons.lock_rounded,
+        ),
+      ],
+      const WfSectionLabel('Details'),
+      TextFormField(
+        controller: _title,
+        decoration: const InputDecoration(labelText: 'Title'),
+        textCapitalization: TextCapitalization.sentences,
+        textInputAction: TextInputAction.next,
+        maxLength: 60,
+        validator: (v) => _required(v, 'Enter a title'),
+      ),
+      TextFormField(
+        controller: _place,
+        decoration: const InputDecoration(
+          labelText: 'Place',
+          hintText: 'Main hall, room 101',
+        ),
+        textInputAction: TextInputAction.next,
+        validator: (v) => _required(v, 'Enter a place'),
+      ),
+      const SizedBox(height: Wf.s3),
+      TextFormField(
+        controller: _rules,
+        decoration: const InputDecoration(
+          labelText: 'Rules (optional)',
+          alignLabelWithHint: true,
+        ),
+        minLines: 2,
+        maxLines: 5,
+      ),
+      const WfSectionLabel('Schedule'),
+      _DateTimeField(
+        key: const ValueKey('start'),
+        label: 'Start',
+        value: _start,
+        format: _dateFormat,
+        enabled: !_started && !_saving,
+        validator: _checkStart,
+        onTap: () async {
+          final picked = await _pick(_start);
+          if (picked == null) return;
+          setState(() {
+            _start = picked;
+            // keep the deadline sensible if the start moved before it
+            if (!_deadline.isBefore(_start)) {
+              _deadline = _start.subtract(const Duration(hours: 1));
+            }
+          });
+        },
+      ),
+      const SizedBox(height: Wf.s3),
+      _DateTimeField(
+        key: const ValueKey('deadline'),
+        label: 'Registration closes',
+        value: _deadline,
+        format: _dateFormat,
+        enabled: !_started && !_saving,
+        validator: _checkDeadline,
+        onTap: () async {
+          final picked = await _pick(_deadline);
+          if (picked != null) setState(() => _deadline = picked);
+        },
+      ),
+      const WfSectionLabel('Format'),
+      Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(
+            child: _NumberField(
+              controller: _teamLimit,
+              label: 'Team limit',
+              validator: _checkLimit,
+            ),
+          ),
+          const SizedBox(width: Wf.s3),
+          Expanded(
+            child: _NumberField(
+              controller: _rounds,
+              label: 'Rounds',
+              enabled: !_started,
+              validator: _checkRounds,
+            ),
+          ),
+        ],
+      ),
+      if (_error case final error?) ...[
+        const SizedBox(height: Wf.s4),
+        Container(
+          padding: const EdgeInsets.all(Wf.s3),
+          decoration: BoxDecoration(
+            color: Wf.dangerSoft,
+            borderRadius: BorderRadius.circular(Wf.radiusMd),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.error_outline_rounded,
+                size: 20,
+                color: Wf.danger,
               ),
-              TextButton(
-                onPressed: _saving ? null : () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+              const SizedBox(width: Wf.s2),
+              Expanded(
+                child: Text(
+                  error,
+                  style: text.bodyMedium?.copyWith(color: Wf.danger),
+                ),
               ),
             ],
           ),
         ),
-      ),
-    );
+      ],
+    ];
   }
 }
 
@@ -379,16 +446,25 @@ class _DateTimeField extends StatelessWidget {
       validator: validator,
       builder: (field) => InkWell(
         onTap: enabled ? onTap : null,
-        borderRadius: BorderRadius.circular(4),
+        borderRadius: BorderRadius.circular(Wf.radiusMd),
         child: InputDecorator(
           isEmpty: false,
           decoration: InputDecoration(
             labelText: label,
             enabled: enabled,
             errorText: field.errorText,
-            suffixIcon: const Icon(Icons.event_outlined),
+            suffixIcon: Icon(
+              Icons.event_rounded,
+              color: enabled ? Wf.lapis : Wf.muted,
+            ),
           ),
-          child: Text(format.format(value)),
+          child: Text(
+            format.format(value),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: enabled ? Wf.ink : Wf.muted),
+          ),
         ),
       ),
     );

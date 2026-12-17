@@ -27,7 +27,8 @@ class HomeScreen extends ConsumerWidget {
         ),
         body: switch (games) {
           AsyncData(:final value) when value.isEmpty => const EmptyState(
-            icon: Icons.event_busy_outlined,
+            icon: Icons.event_busy_rounded,
+            art: WfArtwork.games,
             message: 'No games yet.\nCheck back soon!',
           ),
           AsyncData(:final value) => _GameList(games: value),
@@ -61,17 +62,30 @@ class _HomeNavBar extends StatelessWidget {
       selectedIndex: 0,
       onDestinationSelected: (i) {
         final route = _routes[i];
-        if (route != null) Navigator.pushNamed(context, route);
+        if (route != null) {
+          Wf.tick();
+          Navigator.pushNamed(context, route);
+        }
       },
       destinations: const [
-        NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Home'),
-        NavigationDestination(icon: Icon(Icons.groups_outlined), label: 'Team'),
         NavigationDestination(
-          icon: Icon(Icons.menu_book_outlined),
+          icon: Icon(Icons.home_outlined),
+          selectedIcon: Icon(Icons.home_rounded),
+          label: 'Home',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.groups_outlined),
+          selectedIcon: Icon(Icons.groups_rounded),
+          label: 'Team',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.quiz_outlined),
+          selectedIcon: Icon(Icons.quiz_rounded),
           label: 'Questions',
         ),
         NavigationDestination(
-          icon: Icon(Icons.person_outline),
+          icon: Icon(Icons.person_outline_rounded),
+          selectedIcon: Icon(Icons.person_rounded),
           label: 'Profile',
         ),
       ],
@@ -91,6 +105,9 @@ class _GameList extends ConsumerStatefulWidget {
 class _GameListState extends ConsumerState<_GameList> {
   // null = All
   GameStatus? _filter;
+
+  // the live card slides in once, not again on every filter change
+  var _filtered = false;
 
   static const _filters = [
     (null, 'All'),
@@ -123,7 +140,7 @@ class _GameListState extends ConsumerState<_GameList> {
     final finished = _with(GameStatus.finished).reversed.toList();
 
     Widget card(Game g) => Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: Wf.s3),
       child: GameCard(
         key: ValueKey(g.id),
         game: g,
@@ -138,27 +155,29 @@ class _GameListState extends ConsumerState<_GameList> {
       _ => null,
     };
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+    final content = Column(
+      key: ValueKey(_filter),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _FilterChips(
-          filters: _filters,
-          selected: _filter,
-          onSelected: (f) => setState(() => _filter = f),
-        ),
-        const SizedBox(height: 12),
         for (final g in live)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: _LiveBanner(game: g, onTap: () => _open(g)),
+            padding: const EdgeInsets.only(top: Wf.s1, bottom: Wf.s2),
+            child: _filtered
+                ? _LiveHero(game: g, onTap: () => _open(g))
+                : WfReveal(
+                    child: _LiveHero(game: g, onTap: () => _open(g)),
+                  ),
           ),
         if (_filter == null || _filter == GameStatus.upcoming) ...[
           const WfSectionLabel('Upcoming games'),
           if (upcoming.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
-              child: Text('No upcoming games right now.'),
-            ),
+            _filter == null
+                ? const _InlineEmpty('No upcoming games right now.')
+                : const EmptyState(
+                    icon: Icons.event_busy_rounded,
+                    art: WfArtwork.games,
+                    message: 'No upcoming games right now.',
+                  ),
           for (final g in upcoming) card(g),
         ],
         if (finished.isNotEmpty) ...[
@@ -166,16 +185,47 @@ class _GameListState extends ConsumerState<_GameList> {
           for (final g in finished) card(g),
         ],
         if (nothing != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 8, 4, 12),
-            child: Text(nothing),
+          EmptyState(
+            icon: Icons.search_off_rounded,
+            art: WfArtwork.search,
+            message: nothing,
           ),
+      ],
+    );
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s2, Wf.s4, Wf.s6),
+      children: [
+        _FilterChips(
+          filters: _filters,
+          selected: _filter,
+          onSelected: (f) {
+            if (f == _filter) return;
+            Wf.tick();
+            setState(() {
+              _filter = f;
+              _filtered = true;
+            });
+          },
+        ),
+        const SizedBox(height: Wf.s2),
+        // a quick cross-fade when the filter changes
+        AnimatedSwitcher(
+          duration: Wf.motion(context, Wf.smooth),
+          switchInCurve: Wf.curve,
+          switchOutCurve: Wf.curve,
+          layoutBuilder: (current, previous) => Stack(
+            alignment: Alignment.topCenter,
+            children: [...previous, ?current],
+          ),
+          child: content,
+        ),
       ],
     );
   }
 }
 
-/// All / Upcoming / Live / Finished. Black when selected, grey otherwise.
+/// All / Upcoming / Live / Finished, drawn with the theme's chips.
 class _FilterChips extends StatelessWidget {
   const _FilterChips({
     required this.filters,
@@ -191,8 +241,8 @@ class _FilterChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme.labelLarge;
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: Wf.s2,
+      runSpacing: Wf.s2,
       children: [
         for (final (status, label) in filters)
           ChoiceChip(
@@ -200,15 +250,12 @@ class _FilterChips extends StatelessWidget {
             selected: selected == status,
             showCheckmark: false,
             onSelected: (_) => onSelected(status),
-            backgroundColor: Wf.fill,
-            selectedColor: Wf.ink,
-            side: BorderSide.none,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(8),
-            ),
+            side: BorderSide(color: selected == status ? Wf.lapis : Wf.line),
             labelStyle: text?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: selected == status ? Colors.white : Wf.ink,
+              fontWeight: selected == status
+                  ? FontWeight.w700
+                  : FontWeight.w600,
+              color: selected == status ? Wf.lapis : Wf.ink,
             ),
           ),
       ],
@@ -216,9 +263,34 @@ class _FilterChips extends StatelessWidget {
   }
 }
 
-/// Dark "LIVE · Round 2 in progress" banner with a Leaderboard button.
-class _LiveBanner extends StatelessWidget {
-  const _LiveBanner({required this.game, required this.onTap});
+/// Small muted line for an empty section inside the list.
+class _InlineEmpty extends StatelessWidget {
+  const _InlineEmpty(this.message);
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: Wf.s3),
+      padding: const EdgeInsets.all(Wf.s4),
+      decoration: BoxDecoration(
+        color: Wf.fillLight,
+        borderRadius: BorderRadius.circular(Wf.radius),
+      ),
+      child: Text(
+        message,
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(color: Wf.muted),
+      ),
+    );
+  }
+}
+
+/// The live game: the screen's one hero card, with the round progress and
+/// a gold Leaderboard button.
+class _LiveHero extends StatelessWidget {
+  const _LiveHero({required this.game, required this.onTap});
 
   final Game game;
   final VoidCallback onTap;
@@ -226,70 +298,89 @@ class _LiveBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Card(
-      color: Wf.ink,
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 12, 16),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // white on the dark banner, as in the wireframe. Sits
-                    // above the title so the row fits on narrow phones.
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: Text(
-                        'LIVE',
-                        style: text.labelMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.5,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      game.title,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleMedium?.copyWith(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'Round ${game.currentRound} in progress',
-                      style: text.bodyMedium?.copyWith(color: Wf.fill),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton(
+    return WfHero(
+      onTap: onTap,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const WfBadge('Live'),
+          const SizedBox(height: Wf.s3),
+          Text(
+            game.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: Wf.s1),
+          Text(
+            'Round ${game.currentRound} in progress',
+            style: text.bodyMedium?.copyWith(
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
+          ),
+          if (game.roundCount > 0) ...[
+            const SizedBox(height: Wf.s3),
+            _RoundTrack(current: game.currentRound, count: game.roundCount),
+          ],
+          const SizedBox(height: Wf.s4),
+          SizedBox(
+            width: double.infinity,
+            child: WfPressable(
+              child: FilledButton(
                 onPressed: onTap,
                 style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
+                  backgroundColor: Wf.gold,
                   foregroundColor: Wf.ink,
-                  minimumSize: const Size(0, 44),
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  minimumSize: const Size(0, 48),
                 ),
-                child: const Text('Leaderboard'),
+                child: const Text(
+                  'Leaderboard',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ],
+            ),
           ),
-        ),
+        ],
+      ),
+    );
+  }
+}
+
+// One short bar per round: done rounds light, the current one gold.
+class _RoundTrack extends StatelessWidget {
+  const _RoundTrack({required this.current, required this.count});
+
+  final int current;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (var i = 0; i < count; i++) ...[
+            if (i > 0) const SizedBox(width: Wf.s1),
+            Expanded(
+              child: Container(
+                height: 4,
+                decoration: BoxDecoration(
+                  color: switch (i + 1) {
+                    final r when r == current => Wf.gold,
+                    final r when r < current => Colors.white.withValues(
+                      alpha: 0.7,
+                    ),
+                    _ => Colors.white.withValues(alpha: 0.18),
+                  },
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

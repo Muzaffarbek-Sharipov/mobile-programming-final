@@ -5,6 +5,7 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
+import 'control_widgets.dart';
 
 /// "End this game?" dialog with the top 3 teams (wireframe C6).
 ///
@@ -16,79 +17,93 @@ Future<bool> showEndGameDialog(BuildContext context, Game game) async {
   final board = container.read(leaderboardProvider(game.id));
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (dialogContext) {
-      final text = Theme.of(dialogContext).textTheme;
-      Widget check(String line) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Icon(Icons.check, size: 20),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                line,
-                style: text.bodyMedium?.copyWith(color: Wf.muted),
-              ),
-            ),
-          ],
-        ),
-      );
-
-      return WfTheme(
-        child: AlertDialog(
-          title: const Text('End this game?'),
-          titleTextStyle: text.headlineSmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              for (final entry in board.take(3))
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Row(
-                    children: [
-                      SizedBox(
-                        width: 32,
-                        child: Text('${entry.rank}', style: text.titleMedium),
-                      ),
-                      Expanded(
-                        child: Text(
-                          entry.teamName,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ),
-                      Text('${entry.total}', style: text.titleMedium),
-                    ],
-                  ),
-                ),
-              const SizedBox(height: 12),
-              check('The final leaderboard is published to all students.'),
-              check('Questions and answers move to Past Questions.'),
-              check('Scores are locked once the game ends.'),
-            ],
-          ),
-          actions: [
-            WfButtonRow(
+    builder: (dialogContext) => WfTheme(
+      child: Builder(
+        builder: (context) {
+          final text = Theme.of(context).textTheme;
+          Widget check(String line) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: Wf.s1 + 2),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                WfButton(
-                  'Cancel',
-                  onPressed: () => Navigator.pop(dialogContext, false),
-                ),
-                WfButton(
-                  'End game',
-                  primary: true,
-                  onPressed: () => Navigator.pop(dialogContext, true),
+                const Icon(Icons.check_rounded, size: 20, color: Wf.turquoise),
+                const SizedBox(width: Wf.s3),
+                Expanded(
+                  child: Text(
+                    line,
+                    style: text.bodyMedium?.copyWith(color: Wf.muted),
+                  ),
                 ),
               ],
             ),
-          ],
-        ),
-      );
-    },
+          );
+
+          return AlertDialog(
+            scrollable: true,
+            title: const Text('End this game?'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (board.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: Wf.s3,
+                      vertical: Wf.s2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Wf.page,
+                      borderRadius: BorderRadius.circular(Wf.radius),
+                      border: Border.all(color: Wf.line),
+                    ),
+                    child: Column(
+                      children: [
+                        for (final entry in board.take(3))
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              vertical: Wf.s1 + 2,
+                            ),
+                            child: Row(
+                              children: [
+                                RankTile(entry.rank),
+                                const SizedBox(width: Wf.s3),
+                                Expanded(
+                                  child: Text(
+                                    entry.teamName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.titleSmall,
+                                  ),
+                                ),
+                                const SizedBox(width: Wf.s2),
+                                Text(
+                                  '${entry.total}',
+                                  style: text.titleMedium?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: Wf.s3),
+                check('The final leaderboard is published to all students.'),
+                check('Questions and answers move to Past Questions.'),
+                check('Scores are locked once the game ends.'),
+              ],
+            ),
+            actions: dialogActions(
+              confirm: 'End game',
+              danger: true,
+              onCancel: () => Navigator.pop(dialogContext, false),
+              onConfirm: () => Navigator.pop(dialogContext, true),
+            ),
+          );
+        },
+      ),
+    ),
   );
 
   if (confirmed != true) return false;

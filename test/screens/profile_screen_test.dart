@@ -103,6 +103,8 @@ void main() {
   testWidgets('log out goes to Auth and clears the user', (tester) async {
     final container = await pumpProfile(tester, '240101');
 
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Log out'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Log out'));
     await tester.pumpAndSettle();
 

@@ -12,9 +12,9 @@ String? medalFor(int rank) => switch (rank) {
   _ => null,
 };
 
-/// "Final results" card of a finished game: the top 3 on a podium, 2nd on
-/// the left, 1st in the middle, 3rd on the right
-/// (wireframe "S6 · Final results").
+/// "Final results" card of a finished game: the trophy drawing, then the
+/// top 3 on a podium, 2nd on the left, 1st in the middle, 3rd on the right.
+/// It rises in once when the page opens.
 class FinalPodium extends StatelessWidget {
   const FinalPodium({super.key, required this.leaderboard, this.myTeamId});
 
@@ -29,42 +29,46 @@ class FinalPodium extends StatelessWidget {
     final top = leaderboard.take(3).toList();
     // Podium order: 2nd, 1st, 3rd.
     final order = [
-      if (top.length > 1) (entry: top[1], height: 88.0),
-      if (top.isNotEmpty) (entry: top[0], height: 120.0),
-      if (top.length > 2) (entry: top[2], height: 64.0),
+      if (top.length > 1) (entry: top[1], height: 72.0),
+      if (top.isNotEmpty) (entry: top[0], height: 104.0),
+      if (top.length > 2) (entry: top[2], height: 52.0),
     ];
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-        child: Column(
-          children: [
-            Text(
-              'FINAL RESULTS',
-              style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                color: Wf.muted,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.8,
+    return WfReveal(
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s5, Wf.s4, 0),
+          child: Column(
+            children: [
+              const WfArt(WfArtwork.trophy, height: 88),
+              const SizedBox(height: Wf.s2),
+              Text(
+                'FINAL RESULTS',
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                  color: Wf.muted,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                for (final (i, place) in order.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _PodiumPlace(
-                      key: ValueKey('podium-${place.entry.teamId}'),
-                      entry: place.entry,
-                      height: place.height,
-                      isMine: place.entry.teamId == myTeamId,
+              const SizedBox(height: Wf.s5),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final (i, place) in order.indexed) ...[
+                    if (i > 0) const SizedBox(width: Wf.s2),
+                    Expanded(
+                      child: _PodiumPlace(
+                        key: ValueKey('podium-${place.entry.teamId}'),
+                        entry: place.entry,
+                        height: place.height,
+                        isMine: place.entry.teamId == myTeamId,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -88,22 +92,24 @@ class _PodiumPlace extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final first = entry.rank == 1;
+    final medal = first ? 52.0 : 44.0;
     return Column(
       children: [
         Container(
-          width: first ? 56 : 44,
-          height: first ? 56 : 44,
+          width: medal,
+          height: medal,
           alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: Wf.fill,
+          decoration: BoxDecoration(
+            color: first ? Wf.goldSoft : Wf.fillLight,
             shape: BoxShape.circle,
+            border: Border.all(color: first ? Wf.gold : Wf.line, width: 1.5),
           ),
           child: Text(
             medalFor(entry.rank) ?? '${entry.rank}',
-            style: TextStyle(fontSize: first ? 28 : 22),
+            style: TextStyle(fontSize: first ? 26 : 20),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: Wf.s2),
         Text(
           entry.teamName,
           maxLines: 2,
@@ -116,23 +122,22 @@ class _PodiumPlace extends StatelessWidget {
           style: text.bodyMedium?.copyWith(color: Wf.muted),
         ),
         if (isMine) ...[
-          const SizedBox(height: 4),
+          const SizedBox(height: Wf.s1),
           const WfBadge('You', dark: true),
         ],
-        const SizedBox(height: 8),
+        const SizedBox(height: Wf.s3),
         Container(
           height: height,
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: first ? Wf.ink : Wf.fill,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(8)),
+            color: first ? Wf.gold : (entry.rank == 2 ? Wf.fill : Wf.fillLight),
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(Wf.radiusSm),
+            ),
           ),
           child: Text(
             '${entry.rank}',
-            style: text.headlineMedium?.copyWith(
-              fontWeight: FontWeight.w700,
-              color: first ? Colors.white : Wf.ink,
-            ),
+            style: text.headlineMedium?.copyWith(color: Wf.ink),
           ),
         ),
       ],

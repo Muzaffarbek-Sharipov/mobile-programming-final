@@ -12,7 +12,7 @@ import 'wireframe_style.dart';
 /// Coordinator Dashboard (route `/dashboard`, wireframe C1).
 ///
 /// Games from [gamesProvider] in three tabs by status. Tapping a game opens
-/// Game Control with its id.
+/// Game Control with its id. A live game is drawn as the screen's hero card.
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
 
@@ -35,6 +35,8 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final games = ref.watch(gamesProvider);
+    final hasLive =
+        games.value?.any((g) => g.status == GameStatus.live) ?? false;
 
     return WfTheme(
       child: DefaultTabController(
@@ -47,13 +49,35 @@ class DashboardScreen extends ConsumerWidget {
               actions: [
                 IconButton(
                   tooltip: 'Search',
-                  icon: const Icon(Icons.search),
+                  icon: const Icon(Icons.search_rounded),
                   onPressed: () => showComingSoon(context, 'Search'),
                 ),
-                const SizedBox(width: 4),
+                const SizedBox(width: Wf.s1),
               ],
               bottom: TabBar(
-                tabs: [for (final (_, label, _) in _tabs) Tab(text: label)],
+                onTap: (_) => Wf.tick(),
+                tabs: [
+                  for (final (status, label, _) in _tabs)
+                    Tab(
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              label,
+                              overflow: TextOverflow.fade,
+                              softWrap: false,
+                            ),
+                          ),
+                          // small gold dot while a game is running
+                          if (status == GameStatus.live && hasLive) ...[
+                            const SizedBox(width: 6),
+                            const _Dot(),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
               ),
             ),
             body: switch (games) {
@@ -80,7 +104,7 @@ class DashboardScreen extends ConsumerWidget {
             },
             floatingActionButton: FloatingActionButton.extended(
               onPressed: () => createGame(context),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('New game'),
             ),
             bottomNavigationBar: NavigationBar(
@@ -96,14 +120,17 @@ class DashboardScreen extends ConsumerWidget {
               destinations: const [
                 NavigationDestination(
                   icon: Icon(Icons.calendar_today_outlined),
+                  selectedIcon: Icon(Icons.calendar_today_rounded),
                   label: 'Games',
                 ),
                 NavigationDestination(
                   icon: Icon(Icons.menu_book_outlined),
+                  selectedIcon: Icon(Icons.menu_book_rounded),
                   label: 'Questions',
                 ),
                 NavigationDestination(
-                  icon: Icon(Icons.person_outline),
+                  icon: Icon(Icons.person_outline_rounded),
+                  selectedIcon: Icon(Icons.person_rounded),
                   label: 'Account',
                 ),
               ],
@@ -113,6 +140,18 @@ class DashboardScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _Dot extends StatelessWidget {
+  const _Dot();
+
+  @override
+  Widget build(BuildContext context) => const SizedBox.square(
+    dimension: 8,
+    child: DecoratedBox(
+      decoration: BoxDecoration(color: Wf.gold, shape: BoxShape.circle),
+    ),
+  );
 }
 
 class _GameList extends StatelessWidget {
@@ -125,18 +164,25 @@ class _GameList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (games.isEmpty) {
-      return EmptyState(icon: Icons.event_busy_outlined, message: emptyText);
+      return EmptyState(
+        icon: Icons.event_busy_rounded,
+        art: WfArtwork.games,
+        message: emptyText,
+      );
     }
 
     return ListView(
       // Bottom padding keeps the last card clear of the FAB.
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s4, Wf.s4, 96),
       children: [
         for (final game in games) ...[
           GameTile(key: ValueKey(game.id), game: game),
-          const SizedBox(height: 12),
+          const SizedBox(height: Wf.s3),
         ],
-        ?footer,
+        if (footer case final footer?) ...[
+          const SizedBox(height: Wf.s1),
+          footer,
+        ],
       ],
     );
   }

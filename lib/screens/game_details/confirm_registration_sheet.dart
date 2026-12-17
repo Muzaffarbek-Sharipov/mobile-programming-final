@@ -43,25 +43,26 @@ class ConfirmRegistrationSheet extends ConsumerWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        padding: const EdgeInsets.fromLTRB(Wf.s5, 0, Wf.s5, Wf.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Confirm registration',
-              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
             ),
-            const SizedBox(height: 4),
+            const SizedBox(height: Wf.s1),
             Text(
               '${game.title} · ${_date.format(game.startTime)}',
               style: text.bodyMedium?.copyWith(color: Wf.muted),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Wf.s5),
             Container(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s4, Wf.s4, Wf.s2),
               decoration: BoxDecoration(
-                color: Wf.fill,
+                color: Wf.fillLight,
                 borderRadius: BorderRadius.circular(Wf.radius),
+                border: Border.all(color: Wf.line),
               ),
               child: Column(
                 children: [
@@ -70,18 +71,23 @@ class ConfirmRegistrationSheet extends ConsumerWidget {
                       Expanded(
                         child: Text(
                           team.name,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: text.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
+                      const SizedBox(width: Wf.s2),
                       WfBadge(
                         '${game.registeredTeamIds.length} / ${game.teamLimit}',
                         onGrey: true,
                       ),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: Wf.s2),
+                  const Divider(height: 1),
+                  const SizedBox(height: Wf.s1),
                   for (final id in team.memberIds)
                     _MemberRow(
                       name: people[id]?.name ?? '…',
@@ -91,7 +97,7 @@ class ConfirmRegistrationSheet extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: Wf.s6),
             Row(
               children: [
                 Expanded(
@@ -101,7 +107,7 @@ class ConfirmRegistrationSheet extends ConsumerWidget {
                     onPressed: () => Navigator.pop(context, false),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: Wf.s2),
                 Expanded(
                   flex: 3,
                   child: WfButton(
@@ -146,14 +152,17 @@ class _MemberRow extends StatelessWidget {
         children: [
           CircleAvatar(
             radius: 20,
-            backgroundColor: Wf.fillLight,
-            foregroundColor: Wf.ink,
+            backgroundColor: isMe ? Wf.lapisSoft : Wf.card,
+            foregroundColor: isMe ? Wf.lapis : Wf.ink,
             child: Text(
               isMe ? 'You' : _initials,
-              style: text.labelMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: text.labelMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isMe ? Wf.lapis : Wf.ink,
+              ),
             ),
           ),
-          const SizedBox(width: 12),
+          const SizedBox(width: Wf.s3),
           Expanded(
             child: Text(
               name,
@@ -162,7 +171,10 @@ class _MemberRow extends StatelessWidget {
               style: text.bodyLarge,
             ),
           ),
-          if (isCaptain) const WfBadge('Captain', dark: true),
+          if (isCaptain) ...[
+            const SizedBox(width: Wf.s2),
+            const WfBadge('Captain', dark: true),
+          ],
         ],
       ),
     );

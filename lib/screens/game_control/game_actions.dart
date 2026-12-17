@@ -6,6 +6,7 @@ import '../../providers/providers.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 import '../game_form/game_form_sheet.dart';
+import 'control_widgets.dart';
 
 /// Coordinator actions on a whole game: create, edit, delete, start and
 /// switch rounds. Each one asks first where it can't be undone, calls
@@ -20,34 +21,28 @@ GamesNotifier _games(BuildContext context) => ProviderScope.containerOf(
   listen: false,
 ).read(gamesProvider.notifier);
 
-/// Asks a yes / no question in the coordinator style.
+/// Asks a yes / no question in the coordinator style. [danger] paints the
+/// confirm button red, for actions that delete something.
 Future<bool> confirmAction(
   BuildContext context, {
   required String title,
   required String message,
   required String confirm,
+  bool danger = false,
 }) async {
   final ok = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => WfTheme(
       child: AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(message),
-        actions: [
-          WfButtonRow(
-            children: [
-              WfButton(
-                'Cancel',
-                onPressed: () => Navigator.pop(dialogContext, false),
-              ),
-              WfButton(
-                confirm,
-                primary: true,
-                onPressed: () => Navigator.pop(dialogContext, true),
-              ),
-            ],
-          ),
-        ],
+        actions: dialogActions(
+          confirm: confirm,
+          danger: danger,
+          onCancel: () => Navigator.pop(dialogContext, false),
+          onConfirm: () => Navigator.pop(dialogContext, true),
+        ),
       ),
     ),
   );
@@ -81,6 +76,7 @@ Future<bool> deleteGame(BuildContext context, Game game) async {
       "This can't be undone.",
     ].join(' '),
     confirm: 'Delete',
+    danger: true,
   );
   if (!ok || !context.mounted) return false;
   try {

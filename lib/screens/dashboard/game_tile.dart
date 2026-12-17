@@ -11,116 +11,86 @@ import 'coordinator_data.dart';
 import 'manage_game_sheet.dart';
 import 'wireframe_style.dart';
 
+final _date = DateFormat('d MMM');
+final _dateTime = DateFormat('d MMM · HH:mm');
+final _time = DateFormat('HH:mm');
+
 /// One game in the coordinator Dashboard list (wireframe C1).
 ///
-/// Upcoming: date, place, status, registrations "12 / 20" and
-/// Teams / Questions / Start. Live: round, teams, leader and the scoring
-/// actions. Finished: winner and Results / Questions / Duplicate.
+/// Upcoming: date, place, registrations "12 / 20" and Teams / Questions /
+/// Start. Live: the screen's hero card with round, teams, leader and the
+/// scoring actions. Finished: winner and Results / Questions / Duplicate.
 class GameTile extends ConsumerWidget {
   const GameTile({super.key, required this.game});
 
   final Game game;
 
-  static final _date = DateFormat('d MMM');
-  static final _dateTime = DateFormat('d MMM · HH:mm');
-  static final _time = DateFormat('HH:mm');
-
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (game.status == GameStatus.live) return _LiveHero(game: game);
+
+    final text = Theme.of(context).textTheme;
     final noQuestions =
         game.status == GameStatus.finished &&
         watchQuestionsFor(ref, game.id).isEmpty;
 
-    final subtitle = switch (game.status) {
-      GameStatus.upcoming =>
-        '${_dateTime.format(game.startTime)} · ${game.place}',
-      GameStatus.live =>
-        'Started ${_time.format(game.startTime)} · ${game.place}',
-      GameStatus.finished =>
-        '${_date.format(game.startTime)} · '
-            '${game.registeredTeamIds.length} teams',
-    };
-
     return Card(
-      color: noQuestions ? Wf.fill : Wf.card,
+      color: noQuestions ? Wf.fillLight : Wf.card,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () => GameControlScreen.open(context, game.id),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+          padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s1, Wf.s1, Wf.s4),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _Header(
-                game: game,
-                subtitle: subtitle,
-                badge: noQuestions
-                    ? const WfBadge('No questions', onGrey: true)
-                    : null,
+              Row(
+                children: [
+                  Expanded(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: noQuestions
+                          ? const WfBadge('No questions', onGrey: true)
+                          : GameStatusBadge(game: game),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Manage game',
+                    color: Wf.muted,
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onPressed: () => showManageGameSheet(context, game),
+                  ),
+                ],
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: switch (game.status) {
-                  GameStatus.upcoming => _UpcomingBody(game: game),
-                  GameStatus.live => _LiveBody(game: game),
-                  GameStatus.finished when noQuestions => _NoQuestionsBody(
-                    game: game,
-                  ),
-                  GameStatus.finished => _FinishedBody(game: game),
-                },
+                padding: const EdgeInsets.only(right: Wf.s3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      game.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
+                    ),
+                    const SizedBox(height: Wf.s3),
+                    switch (game.status) {
+                      GameStatus.finished when noQuestions => _NoQuestionsBody(
+                        game: game,
+                      ),
+                      GameStatus.finished => _FinishedBody(game: game),
+                      _ => _UpcomingBody(game: game),
+                    },
+                  ],
+                ),
               ),
             ],
           ),
         ),
       ),
-    );
-  }
-}
-
-class _Header extends StatelessWidget {
-  const _Header({required this.game, required this.subtitle, this.badge});
-
-  final Game game;
-  final String subtitle;
-  final Widget? badge;
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final live = game.status == GameStatus.live;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                game.title,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 4),
-              Text(subtitle, style: text.bodyMedium?.copyWith(color: Wf.muted)),
-            ],
-          ),
-        ),
-        const SizedBox(width: 8),
-        Padding(
-          padding: EdgeInsets.only(top: 2, right: live ? 8 : 0),
-          child: badge ?? GameStatusBadge(game: game),
-        ),
-        if (!live)
-          SizedBox(
-            width: 36,
-            height: 32,
-            child: IconButton(
-              tooltip: 'Manage game',
-              padding: EdgeInsets.zero,
-              icon: const Icon(Icons.more_vert),
-              onPressed: () => showManageGameSheet(context, game),
-            ),
-          ),
-      ],
     );
   }
 }
@@ -144,6 +114,77 @@ class GameStatusBadge extends StatelessWidget {
   };
 }
 
+/// Icon tile plus one line of info, so date, place and teams line up.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    this.label,
+    this.child,
+    this.color = Wf.lapis,
+    this.background = Wf.lapisSoft,
+  });
+
+  final IconData icon;
+  final String? label;
+  final Widget? child;
+  final Color color;
+  final Color background;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        WfIconTile(icon, size: 36, color: color, background: background),
+        const SizedBox(width: Wf.s3),
+        Expanded(
+          child:
+              child ??
+              Text(
+                label ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Buttons in one row when they fit, otherwise [lead] on its own row with
+/// the rest under it, so labels never get cut on narrow phones.
+class _Actions extends StatelessWidget {
+  const _Actions({required this.children, this.lead = 0});
+
+  final List<Widget> children;
+  final int lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final needed = MediaQuery.textScalerOf(context).scale(300);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (constraints.maxWidth >= needed) {
+          return WfButtonRow(children: children);
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            children[lead],
+            const SizedBox(height: Wf.s2),
+            WfButtonRow(
+              children: [
+                for (final (i, c) in children.indexed)
+                  if (i != lead) c,
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
 class _UpcomingBody extends StatelessWidget {
   const _UpcomingBody({required this.game});
 
@@ -152,12 +193,26 @@ class _UpcomingBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 20),
-        WfProgress(value: game.registeredTeamIds.length, max: game.teamLimit),
+        _InfoRow(
+          icon: Icons.event_rounded,
+          label: _dateTime.format(game.startTime),
+        ),
+        const SizedBox(height: Wf.s2),
+        _InfoRow(icon: Icons.place_rounded, label: game.place),
+        const SizedBox(height: Wf.s2),
+        _InfoRow(
+          icon: Icons.groups_rounded,
+          child: WfProgress(
+            value: game.registeredTeamIds.length,
+            max: game.teamLimit,
+          ),
+        ),
         if (!game.isFull) ...[
-          const SizedBox(height: 16),
-          WfButtonRow(
+          const SizedBox(height: Wf.s4),
+          _Actions(
+            lead: 2,
             children: [
               WfButton(
                 'Teams',
@@ -192,48 +247,84 @@ class _UpcomingBody extends StatelessWidget {
   }
 }
 
-class _LiveBody extends ConsumerWidget {
-  const _LiveBody({required this.game});
+/// The live game, drawn as the Dashboard's one hero card.
+class _LiveHero extends ConsumerWidget {
+  const _LiveHero({required this.game});
 
   final Game game;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final text = Theme.of(context).textTheme;
+    final soft = Colors.white.withValues(alpha: 0.72);
     final board = ref.watch(leaderboardProvider(game.id));
     final leader = board.isEmpty || board.first.total == 0
         ? '—'
         : board.first.teamName;
 
-    return Column(
-      children: [
-        const SizedBox(height: 20),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              flex: 4,
-              child: _Stat(
-                label: 'Round',
-                value: '${game.currentRound} / ${game.roundCount}',
-              ),
+    return WfHero(
+      onTap: () => GameControlScreen.open(context, game.id),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: GameStatusBadge(game: game),
+          ),
+          const SizedBox(height: Wf.s3),
+          Text(
+            game.title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.titleLarge?.copyWith(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
             ),
-            Expanded(
-              flex: 3,
-              child: _Stat(
-                label: 'Teams',
-                value: '${game.registeredTeamIds.length}',
-              ),
+          ),
+          const SizedBox(height: Wf.s1),
+          Text(
+            'Started ${_time.format(game.startTime)} · ${game.place}',
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodyMedium?.copyWith(color: soft),
+          ),
+          const SizedBox(height: Wf.s4),
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: Wf.s4,
+              vertical: Wf.s3,
             ),
-            Expanded(
-              flex: 5,
-              child: _Stat(label: 'Leader', value: leader, small: true),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(Wf.radiusMd),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
             ),
-          ],
-        ),
-        const SizedBox(height: 20),
-        SizedBox(
-          width: double.infinity,
-          child: WfButton(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  flex: 4,
+                  child: _Stat(
+                    label: 'Round',
+                    value: '${game.currentRound} / ${game.roundCount}',
+                  ),
+                ),
+                Expanded(
+                  flex: 3,
+                  child: _Stat(
+                    label: 'Teams',
+                    value: '${game.registeredTeamIds.length}',
+                  ),
+                ),
+                Expanded(
+                  flex: 5,
+                  child: _Stat(label: 'Leader', value: leader, small: true),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: Wf.s4),
+          WfButton(
             'Open scoring',
             primary: true,
             onPressed: () => GameControlScreen.open(
@@ -242,29 +333,41 @@ class _LiveBody extends ConsumerWidget {
               tab: GameControlTab.scoring,
             ),
           ),
-        ),
-        const SizedBox(height: 12),
-        WfButtonRow(
-          children: [
-            WfButton(
-              'Leaderboard',
-              onPressed: () => Navigator.pushNamed(
-                context,
-                AppRoutes.game,
-                arguments: game.id,
+          const SizedBox(height: Wf.s2),
+          WfButtonRow(
+            children: [
+              WfButton(
+                'Leaderboard',
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.game,
+                  arguments: game.id,
+                ),
               ),
-            ),
-            WfButton(
-              'End game',
-              onPressed: () => showEndGameDialog(context, game),
-            ),
-          ],
-        ),
-      ],
+              WfPressable(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Wf.dangerSoft,
+                    foregroundColor: Wf.danger,
+                    padding: const EdgeInsets.symmetric(horizontal: Wf.s3),
+                  ),
+                  onPressed: () => showEndGameDialog(context, game),
+                  child: const Text(
+                    'End game',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 }
 
+/// Number with a small label above it, white on the hero.
 class _Stat extends StatelessWidget {
   const _Stat({required this.label, required this.value, this.small = false});
 
@@ -280,20 +383,27 @@ class _Stat extends StatelessWidget {
       children: [
         Text(
           label.toUpperCase(),
-          style: text.labelLarge?.copyWith(
-            color: Wf.muted,
+          maxLines: 1,
+          style: text.labelMedium?.copyWith(
+            color: Colors.white.withValues(alpha: 0.65),
             fontWeight: FontWeight.w700,
-            letterSpacing: 0.6,
+            letterSpacing: 0.8,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: Wf.s1),
         Text(
           value,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: small
-              ? text.titleMedium?.copyWith(fontWeight: FontWeight.w700)
-              : text.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+              ? text.titleMedium?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w700,
+                )
+              : text.headlineSmall?.copyWith(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
         ),
       ],
     );
@@ -316,23 +426,37 @@ class _FinishedBody extends ConsumerWidget {
     ];
 
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Text('Winner', style: text.bodyMedium?.copyWith(color: Wf.muted)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                winners.isEmpty ? 'No scores' : winners.join(', '),
-                overflow: TextOverflow.ellipsis,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
+        _InfoRow(
+          icon: Icons.event_rounded,
+          label:
+              '${_date.format(game.startTime)} · '
+              '${game.registeredTeamIds.length} teams',
         ),
-        const SizedBox(height: 16),
-        WfButtonRow(
+        const SizedBox(height: Wf.s2),
+        _InfoRow(
+          icon: Icons.emoji_events_rounded,
+          color: Wf.gold,
+          background: Wf.goldSoft,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Winner',
+                style: text.labelMedium?.copyWith(color: Wf.muted),
+              ),
+              Text(
+                winners.isEmpty ? 'No scores' : winners.join(', '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: Wf.s4),
+        _Actions(
           children: [
             WfButton(
               'Results',
@@ -368,23 +492,35 @@ class _NoQuestionsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(top: 12),
-      child: Center(
-        child: TextButton(
-          style: TextButton.styleFrom(foregroundColor: Wf.ink),
-          onPressed: () => GameControlScreen.open(
-            context,
-            game.id,
-            tab: GameControlTab.questions,
-          ),
-          child: Text(
-            'Add questions to Past Questions',
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _InfoRow(
+          icon: Icons.event_rounded,
+          color: Wf.muted,
+          background: Wf.card,
+          label:
+              '${_date.format(game.startTime)} · '
+              '${game.registeredTeamIds.length} teams',
+        ),
+        const SizedBox(height: Wf.s2),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.symmetric(horizontal: Wf.s2),
+              textStyle: Theme.of(context).textTheme.titleSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            onPressed: () => GameControlScreen.open(
+              context,
+              game.id,
+              tab: GameControlTab.questions,
+            ),
+            child: const Text('Add questions to Past Questions'),
           ),
         ),
-      ),
+      ],
     );
   }
 }

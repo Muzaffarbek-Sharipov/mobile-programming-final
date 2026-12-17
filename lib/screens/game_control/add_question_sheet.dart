@@ -110,19 +110,8 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
     final text = Theme.of(context).textTheme;
     final game = widget.game;
     Widget label(String s) => Padding(
-      padding: const EdgeInsets.only(bottom: 8, top: 16),
-      child: Text(
-        s,
-        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-      ),
-    );
-    final field = InputDecorationTheme(
-      filled: true,
-      fillColor: Wf.page,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(Wf.radius),
-        borderSide: BorderSide.none,
-      ),
+      padding: const EdgeInsets.only(bottom: Wf.s2, top: Wf.s4),
+      child: Text(s, style: text.titleSmall),
     );
 
     return PopScope(
@@ -131,154 +120,198 @@ class _AddQuestionSheetState extends ConsumerState<AddQuestionSheet> {
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) Navigator.pop(context, _saved);
       },
-      child: Theme(
-        data: Theme.of(context).copyWith(inputDecorationTheme: field),
-        child: Padding(
-          padding: EdgeInsets.only(
-            bottom: MediaQuery.viewInsetsOf(context).bottom,
-          ),
-          child: Form(
-            key: _formKey,
-            autovalidateMode: _submitted
-                ? AutovalidateMode.onUserInteraction
-                : AutovalidateMode.disabled,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
-                  child: Row(
-                    children: [
-                      IconButton(
-                        tooltip: 'Close',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => Navigator.pop(context, _saved),
+      child: Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: Form(
+          key: _formKey,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(Wf.s2, 0, Wf.s5, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'Close',
+                      icon: const Icon(Icons.close_rounded),
+                      onPressed: () => Navigator.pop(context, _saved),
+                    ),
+                    const SizedBox(width: Wf.s1),
+                    Expanded(
+                      child: Text(
+                        'Add question',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleLarge,
                       ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'Add question',
-                          style: text.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                    ),
+                    AnimatedSwitcher(
+                      duration: Wf.motion(context, Wf.smooth),
+                      transitionBuilder: (child, animation) => ScaleTransition(
+                        scale: animation,
+                        child: FadeTransition(opacity: animation, child: child),
                       ),
-                      if (_saved > 0)
-                        Text(
-                          '$_saved saved',
-                          style: text.bodyMedium?.copyWith(color: Wf.muted),
-                        ),
-                    ],
-                  ),
+                      child: _saved == 0
+                          ? const SizedBox.shrink()
+                          : Container(
+                              key: ValueKey(_saved),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: Wf.s3,
+                                vertical: Wf.s1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Wf.turquoiseSoft,
+                                borderRadius: BorderRadius.circular(999),
+                              ),
+                              child: Text(
+                                '$_saved saved',
+                                style: text.labelLarge?.copyWith(color: Wf.ink),
+                              ),
+                            ),
+                    ),
+                  ],
                 ),
-                Flexible(
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  label('Game'),
-                                  InputDecorator(
-                                    decoration: const InputDecoration(),
-                                    child: Text(
-                                      game.title,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+              ),
+              Flexible(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(Wf.s5, 0, Wf.s5, Wf.s4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                label('Game'),
+                                // Read-only, so it sits on the tinted fill.
+                                InputDecorator(
+                                  decoration: const InputDecoration(
+                                    fillColor: Wf.fillLight,
+                                    enabledBorder: OutlineInputBorder(
+                                      borderRadius: BorderRadius.all(
+                                        Radius.circular(Wf.radiusMd),
+                                      ),
+                                      borderSide: BorderSide.none,
                                     ),
                                   ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              flex: 2,
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  label('Round'),
-                                  DropdownButtonFormField<int>(
-                                    initialValue: _round,
-                                    isExpanded: true,
-                                    items: [
-                                      for (var r = 1; r <= game.roundCount; r++)
-                                        DropdownMenuItem(
-                                          value: r,
-                                          child: Text('Round $r'),
-                                        ),
-                                    ],
-                                    onChanged: _saving
-                                        ? null
-                                        : (r) => setState(() => _round = r!),
+                                  child: Text(
+                                    game.title,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: text.bodyLarge?.copyWith(
+                                      color: Wf.muted,
+                                    ),
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
-                        ),
-                        label('Question'),
-                        TextFormField(
-                          controller: _question,
-                          focusNode: _questionFocus,
-                          autofocus: true,
-                          enabled: !_saving,
-                          minLines: 3,
-                          maxLines: 6,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            hintText: 'Type the question',
                           ),
-                          validator: (v) => _required(v, 'Enter the question'),
-                        ),
-                        label('Answer'),
-                        TextFormField(
-                          controller: _answer,
-                          enabled: !_saving,
-                          textCapitalization: TextCapitalization.sentences,
-                          decoration: const InputDecoration(
-                            hintText: 'Correct answer',
-                          ),
-                          validator: (v) => _required(v, 'Enter the answer'),
-                          onFieldSubmitted: (_) => _save(another: false),
-                        ),
-                        if (_error != null) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            _error!,
-                            style: text.bodyMedium?.copyWith(
-                              color: Theme.of(context).colorScheme.error,
+                          const SizedBox(width: Wf.s3),
+                          Expanded(
+                            flex: 2,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                label('Round'),
+                                DropdownButtonFormField<int>(
+                                  initialValue: _round,
+                                  isExpanded: true,
+                                  borderRadius: BorderRadius.circular(
+                                    Wf.radiusMd,
+                                  ),
+                                  icon: const Icon(
+                                    Icons.expand_more_rounded,
+                                    color: Wf.muted,
+                                  ),
+                                  items: [
+                                    for (var r = 1; r <= game.roundCount; r++)
+                                      DropdownMenuItem(
+                                        value: r,
+                                        child: Text(
+                                          'Round $r',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ),
+                                  ],
+                                  onChanged: _saving
+                                      ? null
+                                      : (r) => setState(() => _round = r!),
+                                ),
+                              ],
                             ),
                           ),
                         ],
+                      ),
+                      label('Question'),
+                      TextFormField(
+                        controller: _question,
+                        focusNode: _questionFocus,
+                        autofocus: true,
+                        enabled: !_saving,
+                        minLines: 3,
+                        maxLines: 6,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Type the question',
+                        ),
+                        validator: (v) => _required(v, 'Enter the question'),
+                      ),
+                      label('Answer'),
+                      TextFormField(
+                        controller: _answer,
+                        enabled: !_saving,
+                        textCapitalization: TextCapitalization.sentences,
+                        decoration: const InputDecoration(
+                          hintText: 'Correct answer',
+                        ),
+                        validator: (v) => _required(v, 'Enter the answer'),
+                        onFieldSubmitted: (_) => _save(another: false),
+                      ),
+                      if (_error != null) ...[
+                        const SizedBox(height: Wf.s3),
+                        Container(
+                          padding: const EdgeInsets.all(Wf.s3),
+                          decoration: BoxDecoration(
+                            color: Wf.dangerSoft,
+                            borderRadius: BorderRadius.circular(Wf.radiusMd),
+                          ),
+                          child: Text(
+                            _error!,
+                            style: text.bodyMedium?.copyWith(color: Wf.danger),
+                          ),
+                        ),
                       ],
-                    ),
-                  ),
-                ),
-                WfBottomBar(
-                  child: WfButtonRow(
-                    children: [
-                      WfButton(
-                        'Save & add more',
-                        onPressed: _saving ? null : () => _save(another: true),
-                      ),
-                      WfButton(
-                        _saving ? 'Saving…' : 'Save',
-                        primary: true,
-                        onPressed: _saving ? null : () => _save(another: false),
-                      ),
                     ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              WfBottomBar(
+                child: WfButtonRow(
+                  children: [
+                    WfButton(
+                      'Save & add more',
+                      onPressed: _saving ? null : () => _save(another: true),
+                    ),
+                    WfButton(
+                      _saving ? 'Saving…' : 'Save',
+                      primary: true,
+                      onPressed: _saving ? null : () => _save(another: false),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
       ),

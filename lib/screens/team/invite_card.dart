@@ -5,6 +5,7 @@ import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
+import 'initials_avatar.dart';
 
 class InviteCard extends ConsumerStatefulWidget {
   const InviteCard({
@@ -67,23 +68,41 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     final members = '${team.memberIds.length} members';
 
     return Card(
+      // a blue edge so the invite stands out from the plain form below
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(Wf.radius),
+        side: BorderSide(color: Wf.lapis.withValues(alpha: 0.35)),
+      ),
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(Wf.s4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const WfBadge('Team invite', dark: true),
-            const SizedBox(height: 12),
-            Text(
-              team.name,
-              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                InitialsAvatar(team.name, size: 48, square: true),
+                const SizedBox(width: Wf.s3),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WfBadge('Team invite', dark: true),
+                      const SizedBox(height: Wf.s2),
+                      Text(team.name, style: text.titleLarge),
+                      const SizedBox(height: Wf.s1),
+                      Text(
+                        captain == null
+                            ? members
+                            : 'Captain: $captain · $members',
+                        style: text.bodyMedium?.copyWith(color: Wf.muted),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 4),
-            Text(
-              captain == null ? members : 'Captain: $captain · $members',
-              style: text.bodyMedium?.copyWith(color: Wf.muted),
-            ),
-            const SizedBox(height: 16),
+            const SizedBox(height: Wf.s4),
             WfButtonRow(
               children: [
                 WfButton(
