@@ -1,14 +1,17 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../models/models.dart';
 import '../game_control/game_control_screen.dart';
-import 'sample_games.dart';
+import 'coordinator_data.dart';
 import 'wireframe_style.dart';
 
 /// "Manage game" bottom sheet from the ⋮ button (wireframe C2).
-Future<void> showManageGameSheet(BuildContext context, SampleGame game) {
+Future<void> showManageGameSheet(BuildContext context, Game game) {
   return showModalBottomSheet<void>(
     context: context,
+    backgroundColor: Wf.card,
     isScrollControlled: true,
     // Keep the coordinator look inside the sheet's own route.
     builder: (_) => WfTheme(
@@ -17,10 +20,10 @@ Future<void> showManageGameSheet(BuildContext context, SampleGame game) {
   );
 }
 
-class _ManageGameSheet extends StatelessWidget {
+class _ManageGameSheet extends ConsumerWidget {
   const _ManageGameSheet({required this.game, required this.host});
 
-  final SampleGame game;
+  final Game game;
 
   /// Context of the screen that opened the sheet, used after it closes.
   final BuildContext host;
@@ -28,17 +31,18 @@ class _ManageGameSheet extends StatelessWidget {
   static final _date = DateFormat('d MMM');
 
   String get _state => switch (game.status) {
-    SampleStatus.upcoming when game.isFull => 'Registration full',
-    SampleStatus.upcoming => 'Registration open',
-    SampleStatus.live => 'Live now',
-    SampleStatus.finished => 'Finished',
+    GameStatus.upcoming when game.isFull => 'Registration full',
+    GameStatus.upcoming when !game.isRegistrationOpen => 'Registration closed',
+    GameStatus.upcoming => 'Registration open',
+    GameStatus.live => 'Live now',
+    GameStatus.finished => 'Finished',
   };
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final questions = sampleQuestionsFor(game.id).length;
-    final hidden = game.status == SampleStatus.finished
+    final questions = watchQuestionsFor(ref, game.id).length;
+    final hidden = game.status == GameStatus.finished
         ? 'visible in Past Questions'
         : 'hidden from students';
 
@@ -76,7 +80,7 @@ class _ManageGameSheet extends StatelessWidget {
               icon: Icons.edit_outlined,
               title: 'Edit game',
               subtitle: 'Until the game starts',
-              enabled: game.status == SampleStatus.upcoming,
+              enabled: game.status == GameStatus.upcoming,
               onTap: () => go(() => showComingSoon(host, 'Editing')),
             ),
             _Item(
@@ -88,7 +92,7 @@ class _ManageGameSheet extends StatelessWidget {
             _Item(
               icon: Icons.group_outlined,
               title: 'Registered teams',
-              subtitle: '${game.registeredCount} / ${game.teamLimit}',
+              subtitle: '${game.registeredTeamIds.length} / ${game.teamLimit}',
               onTap: () => go(
                 () => GameControlScreen.open(
                   host,
@@ -113,7 +117,7 @@ class _ManageGameSheet extends StatelessWidget {
               icon: Icons.delete_outline,
               title: 'Delete game',
               subtitle: 'Not available while live',
-              enabled: game.status != SampleStatus.live,
+              enabled: game.status != GameStatus.live,
               onTap: () => go(() => showComingSoon(host, 'Deleting')),
             ),
             const SizedBox(height: 8),

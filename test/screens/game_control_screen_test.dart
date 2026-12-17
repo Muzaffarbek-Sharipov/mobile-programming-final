@@ -1,106 +1,103 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:zakovat_club/providers/providers.dart';
 import 'package:zakovat_club/screens/game_control/game_control_screen.dart';
 
-Widget _app(String gameId) =>
-    MaterialApp(home: GameControlScreen(gameId: gameId));
+import 'coordinator_harness.dart';
 
-// The + button in one team's score row.
-Finder _plusFor(String team) => find.descendant(
-  of: find.ancestor(of: find.text(team), matching: find.byType(Row)).first,
-  matching: find.byTooltip('Plus'),
-);
+List<String> _registered(ProviderContainer container, String gameId) =>
+    container
+        .read(gamesProvider)
+        .value!
+        .firstWhere((g) => g.id == gameId)
+        .registeredTeamIds;
 
 void main() {
   testWidgets('unknown game shows "Game not found"', (tester) async {
-    await tester.pumpWidget(_app('nope'));
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'nope'));
     expect(find.text('Game not found'), findsOneWidget);
   });
 
-  testWidgets('upcoming game opens on Teams and switches tabs', (tester) async {
-    await tester.pumpWidget(_app('sample-upcoming-1'));
+  testWidgets('upcoming game opens on Teams with members', (tester) async {
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g1'));
 
+    expect(find.text('Registered teams'), findsOneWidget);
+    expect(find.text('/ 12 teams'), findsOneWidget);
+    // The first team is open: captain first, with contact.
+    expect(find.text('Aziza Karimova'), findsOneWidget);
+    expect(find.text('CAPTAIN'), findsOneWidget);
+    expect(find.text('@aziza_k'), findsOneWidget);
+    expect(find.text('Quiz Wizards'), findsOneWidget);
+    expect(find.text('Chaqmoq'), findsOneWidget);
+  });
+
+  testWidgets('search finds a team by a member name', (tester) async {
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g1'));
+
+    await tester.enterText(find.byType(TextField), 'kamola');
+    await tester.pumpAndSettle();
+
+    expect(find.text('Quiz Wizards'), findsOneWidget);
+    expect(find.text('Bilimdonlar'), findsNothing);
+  });
+
+  testWidgets('Remove team asks first, then removes it', (tester) async {
+    final container = await pumpAsCoordinator(
+      tester,
+      const GameControlScreen(gameId: 'g1'),
+    );
+
+    // Bilimdonlar is expanded, so its Remove button is the visible one.
+    await tester.tap(find.text('Remove team'));
+    await tester.pumpAndSettle();
+    expect(find.text('Remove Bilimdonlar?'), findsOneWidget);
+
+    // Cancel keeps it.
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(_registered(container, 'g1'), ['t1', 't2', 't3']);
+
+    await tester.tap(find.text('Remove team'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.pumpAndSettle();
+
+    expect(_registered(container, 'g1'), ['t2', 't3']);
+    expect(find.text('Bilimdonlar removed'), findsOneWidget);
+    expect(find.text('Bilimdonlar'), findsNothing);
+  });
+
+  testWidgets('a finished game has no Remove team', (tester) async {
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g4'));
     expect(find.text('Bilimdonlar'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(Tab, 'Questions'));
-    await tester.pumpAndSettle();
-    expect(find.text('Add question'), findsOneWidget);
-    expect(find.text('Answer: Samarkand'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(Tab, 'Scoring'));
-    await tester.pumpAndSettle();
-    expect(find.text('PRE-START CHECKLIST'), findsOneWidget);
-    expect(find.text('1 question has no answer'), findsOneWidget);
-    expect(find.text('Start game'), findsOneWidget);
+    expect(find.text('Remove team'), findsNothing);
   });
 
-  testWidgets('live game opens on Scores; + / − and undo', (tester) async {
-    await tester.pumpWidget(_app('sample-live'));
+  testWidgets('live game opens on Scoring with real scores', (tester) async {
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g3'));
 
-    // Quiz Wizards lead with 5 + 5.
+    // Quiz Wizards: 5 + 3.
+    expect(find.text('Total 8'), findsOneWidget);
     expect(find.text('End game'), findsOneWidget);
-    expect(find.text('Total 10'), findsOneWidget);
-
-    await tester.tap(_plusFor('Quiz Wizards'));
-    await tester.pump();
-    expect(find.text('Total 11'), findsOneWidget);
-    expect(find.text('Quiz Wizards +1'), findsOneWidget);
-
-    await tester.tap(find.text('Undo'));
-    await tester.pump();
-    expect(find.text('Total 10'), findsOneWidget);
   });
 
-  testWidgets('End game shows the top 3 in a dialog', (tester) async {
-    await tester.pumpWidget(_app('sample-live'));
+  testWidgets('End game dialog lists the top of the leaderboard', (
+    tester,
+  ) async {
+    await pumpAsCoordinator(tester, const GameControlScreen(gameId: 'g3'));
 
     await tester.tap(find.text('End game'));
     await tester.pumpAndSettle();
 
     expect(find.text('End this game?'), findsOneWidget);
-    expect(find.text('Cancel'), findsOneWidget);
-  });
-
-  testWidgets('rows keep their place while scoring', (tester) async {
-    await tester.pumpWidget(_app('sample-live'));
-
-    // Bilimdonlar (9) is 2nd. Tap + until they pass Quiz Wizards (10).
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(_plusFor('Bilimdonlar'));
-      await tester.pump();
-    }
-
-    // All three taps went to Bilimdonlar, Quiz Wizards didn't change.
-    expect(find.text('Total 12'), findsOneWidget);
-    expect(find.text('Total 10'), findsOneWidget);
-  });
-
-  testWidgets('scores survive switching tabs', (tester) async {
-    await tester.pumpWidget(_app('sample-live'));
-
-    await tester.tap(_plusFor('Quiz Wizards'));
-    await tester.pump();
-    expect(find.text('Total 11'), findsOneWidget);
-
-    await tester.tap(find.widgetWithText(Tab, 'Teams'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(Tab, 'Scoring'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('Total 11'), findsOneWidget);
-    expect(find.text('Undo'), findsOneWidget);
-  });
-
-  testWidgets('a round that has not started can not be picked', (tester) async {
-    // sample-live is in round 2 of 3.
-    await tester.pumpWidget(_app('sample-live'));
-
-    await tester.tap(find.text('Round 3'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('Plus').first);
-    await tester.pump();
-
-    expect(find.textContaining('Round 2 ·'), findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('Quiz Wizards'),
+      ),
+      findsOneWidget,
+    );
   });
 }

@@ -1,30 +1,33 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../dashboard/sample_games.dart';
+import '../../models/models.dart';
+import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// Questions tab of Game Control (wireframe C4): round tabs, draft note and
 /// the question + answer list for the selected round.
-class QuestionsTab extends StatefulWidget {
+class QuestionsTab extends ConsumerStatefulWidget {
   const QuestionsTab({super.key, required this.game});
 
-  final SampleGame game;
+  final Game game;
 
   @override
-  State<QuestionsTab> createState() => _QuestionsTabState();
+  ConsumerState<QuestionsTab> createState() => _QuestionsTabState();
 }
 
-class _QuestionsTabState extends State<QuestionsTab> {
+class _QuestionsTabState extends ConsumerState<QuestionsTab> {
   int _round = 1;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final game = widget.game;
-    final questions = sampleQuestionsFor(game.id)
-        .where((q) => q.round == _round)
-        .toList();
-    final finished = game.status == SampleStatus.finished;
+    final questions = watchQuestionsFor(
+      ref,
+      game.id,
+    ).where((q) => q.round == _round).toList();
+    final finished = game.status == GameStatus.finished;
 
     return Column(
       children: [
@@ -150,7 +153,7 @@ class _QuestionRow extends StatelessWidget {
   const _QuestionRow({required this.number, required this.question});
 
   final int number;
-  final SampleQuestion question;
+  final Question question;
 
   @override
   Widget build(BuildContext context) {
