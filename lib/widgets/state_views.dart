@@ -21,17 +21,22 @@ class LoadingView extends StatelessWidget {
       const Center(child: CircularProgressIndicator());
 }
 
-/// Big grey icon with a short message, plus an optional button under it.
+/// A drawing (or the icon in a tinted tile) with a short message, plus an
+/// optional button under it.
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
     required this.icon,
     required this.message,
+    this.art,
     this.action,
   });
 
   final IconData icon;
   final String message;
+
+  /// Drawing shown instead of [icon], for the bigger empty screens.
+  final WfArtwork? art;
   final Widget? action;
 
   @override
@@ -42,13 +47,12 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Wf.muted),
-            const SizedBox(height: 16),
+            if (art case final art?) WfArt(art) else WfIconTile(icon, size: 72),
+            const SizedBox(height: Wf.s5),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.titleMedium
-                  ?.copyWith(color: Wf.muted),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             if (action != null) ...[const SizedBox(height: 20), action!],
           ],
@@ -73,6 +77,7 @@ class ErrorView extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyState(
       icon: Icons.cloud_off_outlined,
+      art: WfArtwork.offline,
       message: message,
       action: FilledButton.icon(
         onPressed: onRetry,

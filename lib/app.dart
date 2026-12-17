@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'screens/auth/auth_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
+import 'screens/dashboard/wireframe_style.dart';
 import 'screens/game_control/game_control_screen.dart';
 import 'screens/game_details/game_details_screen.dart';
 import 'screens/game_page/game_page_screen.dart';
@@ -48,10 +49,8 @@ class ZakovatApp extends StatelessWidget {
       child: MaterialApp(
         title: 'Zakovat Club',
         debugShowCheckedModeBanner: false,
-        // Shamsiddin replaces this with AppTheme from lib/theme/.
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.indigo),
-        ),
+        // screen transitions, dialogs and sheets follow the app look too
+        theme: Wf.theme(ThemeData()),
         initialRoute: AppRoutes.auth,
         onGenerateRoute: onGenerateRoute,
       ),

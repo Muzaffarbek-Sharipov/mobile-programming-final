@@ -62,9 +62,15 @@ void main() {
     await pumpSmall(tester, const AuthScreen());
     await tester.tap(find.text('Sign up'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Phone'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(ChoiceChip, 'Phone'));
     await tester.pumpAndSettle();
     await scrollToEnd(tester);
+    await tester.ensureVisible(
+      find.widgetWithText(FilledButton, 'Create account'),
+    );
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
     await tester.pumpAndSettle();
     await scrollToEnd(tester);

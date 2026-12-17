@@ -38,6 +38,7 @@ void main() {
       find.widgetWithText(TextFormField, 'Password'),
       password,
     );
+    await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
   }
@@ -85,6 +86,7 @@ void main() {
 
   testWidgets('switching mode clears old error messages', (tester) async {
     await pumpAuth(tester);
+    await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
     expect(find.text('Enter your student ID'), findsOneWidget);
@@ -113,6 +115,7 @@ void main() {
   testWidgets('empty form shows errors and stays on Auth', (tester) async {
     await pumpAuth(tester);
 
+    await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
 
@@ -126,6 +129,7 @@ void main() {
     await tester.tap(find.text('Sign up'));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(submit);
     await tester.ensureVisible(submit);
     await tester.tap(submit);
     await tester.pumpAndSettle();
