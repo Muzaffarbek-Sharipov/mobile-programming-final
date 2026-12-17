@@ -7,6 +7,8 @@ import '../../providers/providers.dart';
 import '../../widgets/state_views.dart';
 import '../dashboard/manage_game_sheet.dart';
 import '../dashboard/wireframe_style.dart';
+import '../dashboard/coordinator_data.dart';
+import 'add_question_sheet.dart';
 import 'end_game_dialog.dart';
 import 'questions_tab.dart';
 import 'scores_tab.dart';
@@ -107,7 +109,24 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
             .index,
   )..addListener(_onTabChanged);
 
+  /// Round picked on the Questions tab; Add question opens on it.
+  int _questionsRound = 1;
+
   GameControlTab get _tab => GameControlTab.values[_tabs.index];
+
+  Future<void> _addQuestion() async {
+    final saved = await AddQuestionSheet.show(
+      context,
+      widget.game,
+      round: _questionsRound,
+    );
+    if (saved > 0 && mounted) {
+      showDone(
+        context,
+        saved == 1 ? 'Question added' : '$saved questions added',
+      );
+    }
+  }
 
   void _onTabChanged() {
     // Title, actions and FAB depend on the selected tab.
@@ -189,14 +208,17 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
               controller: _tabs,
               children: [
                 TeamsTab(game: game),
-                QuestionsTab(game: game),
+                QuestionsTab(
+                  game: game,
+                  round: _questionsRound.clamp(1, game.roundCount),
+                  onRoundChanged: (r) => setState(() => _questionsRound = r),
+                ),
                 ScoresTab(game: game, onShowTab: _show),
               ],
             ),
             floatingActionButton: _tab == GameControlTab.questions
                 ? FloatingActionButton.extended(
-                    onPressed: () =>
-                        showComingSoon(context, 'Adding questions'),
+                    onPressed: _addQuestion,
                     icon: const Icon(Icons.add),
                     label: const Text('Add question'),
                   )
