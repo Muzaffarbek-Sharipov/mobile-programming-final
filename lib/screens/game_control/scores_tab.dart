@@ -70,16 +70,18 @@ class _ReadyToStartState extends ConsumerState<_ReadyToStart> {
                       _CheckRow(
                         done: game.registeredTeamIds.isNotEmpty,
                         title:
-                            '${game.registeredTeamIds.length} teams registered',
+                            '${plural(game.registeredTeamIds.length, 'team')} '
+                            'registered',
                         subtitle: 'Registration closes on start',
                         action: 'View',
                         onAction: () => widget.onShowTab(GameControlTab.teams),
                       ),
                       _CheckRow(
                         done: questions.isNotEmpty,
-                        title:
-                            '${questions.length} questions in $rounds '
-                            '${rounds == 1 ? 'round' : 'rounds'}',
+                        title: questions.isEmpty
+                            ? 'No questions yet'
+                            : '${plural(questions.length, 'question')} in '
+                                  '${plural(rounds, 'round')}',
                         subtitle: 'Can also be added later',
                         action: 'View',
                         onAction: () =>
