@@ -69,7 +69,9 @@ class GameCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         Text(
                           '${_time.format(game.startTime)} · ${game.place}',
-                          maxLines: 1,
+                          // two lines so the place still shows next to a
+                          // REGISTERED badge on narrow phones
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: text.bodyMedium?.copyWith(color: Wf.muted),
                         ),
