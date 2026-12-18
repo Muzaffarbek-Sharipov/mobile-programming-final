@@ -57,7 +57,7 @@ Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (studen
 | ST-12 | Enter "Team Z", add S4's student ID, tap Create. | Team is created with S3 as **captain**; added IDs show as Chips before submit; S4 is listed as **Pending**. | Pass |
 | ST-13 | Team name `AB` (2 chars), a 31-char name, or a name another team already has. | Error "3–30 chars" / "name taken"; team is not created. | Pass |
 | ST-14 | Add a student ID that does not exist, add the same ID twice, add S2 (already in Team A), and add more than the max team size. | Each is refused with its own message; the Chip is not added. | Pass |
-| ST-15 | Log in as S4 and open Team. | Invite Card from "Team Z" with **Accept / Decline**. Accept → S4 becomes a member (Accepted); Decline → card disappears and S3 no longer sees S4. | Pass |
+| ST-15 | Log in as S4 and open Team. | Invite Card from "Team Z" with **Accept / Decline**. Accept → S4 becomes a member (Accepted); Decline → card disappears and S3 no longer sees S4. | Pass (invite card says "1 members", #101) |
 | ST-16 | As S2 (member, not captain) tap **Leave team**. | S2 is removed from Team A and sees the no-team state; Team A's member list updates. | Pass |
 
 ### Step 3: Find a game (Home → Game Details)
@@ -179,6 +179,7 @@ Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (studen
 | EC-14 | **Edit / Delete a live game.** Open the menu on a live game. | Edit is unavailable (upcoming only) and Delete is unavailable (not while live). | Pass |
 | EC-15 | **Role guard.** As a student try to open `/dashboard` or `/game-control`. | Refused or redirected to Home; no coordinator actions possible. | Pass: actions refused ("Only coordinators can do this"); screen opens only by typing a URL on web |
 | EC-16 | **No connection.** Turn on airplane mode, open Home and the Game Page. | ErrorView with a readable message and **Retry**; works again after reconnecting. | Blocked (demo build has no network; ErrorView + Retry tested) |
+| EC-17 | **Back on the first screen.** Open the app (login screen) and press the phone's Back button. | The app closes. | Fail (#100): a "Page not found" screen opens |
 
 ---
 
@@ -188,11 +189,12 @@ Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (studen
 |---|---|
 | Student flow (6 steps) | 32 |
 | Coordinator flow (6 steps) | 18 |
-| Edge cases | 16 |
-| **Total** | **66** |
+| Edge cases | 17 |
+| **Total** | **67** |
 
 ## Results log
 
 | Date | Build | Tester | Pass | Fail | Blocked | Notes |
 |---|---|---|---|---|---|---|
 | Dec 18 | main + redesign (web build, mock data) and `flutter test` (242) | Muzaffarbek, for Farrux | 60 | 1 | 5 | Automated tests cover most cases; ST-08, EC-04, EC-15 checked by hand. Still to do: the same pass on the v1.0.0 APK on a phone (#94). |
+| Dec 18 | release APK on a Redmi Note 14S (Android 16, mock data): all cases on `31b3e44`, then the main flows again on `effa616` after the redesign | Farrux (phone over USB) | 60 | 2 | 5 | Same results as the web pass. New: EC-17 Back on the login screen opens "Page not found" (#100); ST-15 invite card says "1 members" (#101). The Telegram error under Sign up was cut off on the first build, the redesign fixed it. Blocked: ST-10, ST-25, CO-07, EC-02, EC-16 (2 phones or a real backend). EC-15: no way to type a route on the phone; actions are refused in the providers. |
