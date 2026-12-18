@@ -87,3 +87,28 @@ List<LeaderboardEntry> roundLeaderboard(
     detail: detail,
   );
 }
+
+/// How many places each team moved since the end of the previous round:
+/// `+1` is one place up, `-2` two places down, `0` no change. Keyed by team
+/// id.
+///
+/// The places before are the ranks by the totals of rounds
+/// 1 … [currentRound] − 1 (ties share a place, as on the leaderboard). In
+/// round 1 there is nothing to compare with, so the map is empty.
+Map<String, int> rankChanges(
+  List<LeaderboardEntry> leaderboard,
+  int currentRound,
+) {
+  if (currentRound < 2) return const {};
+  final played = currentRound - 1;
+  int before(LeaderboardEntry e) =>
+      e.rounds.take(played).fold(0, (sum, points) => sum + points);
+
+  final totals = {for (final e in leaderboard) e.teamId: before(e)};
+  return {
+    for (final e in leaderboard)
+      e.teamId:
+          (1 + totals.values.where((t) => t > totals[e.teamId]!).length) -
+          e.rank,
+  };
+}

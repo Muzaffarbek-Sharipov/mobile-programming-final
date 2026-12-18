@@ -203,6 +203,75 @@ void main() {
       expect(tester.takeException(), isNull);
     });
 
+    testWidgets('rank change since the previous round under the place', (
+      tester,
+    ) async {
+      final container = await _pumpGame(tester, 'g3', studentId: _coordinator);
+
+      // Round 1 places: Quiz Wizards 1, Bilimdonlar 2, NUU Owls 2,
+      // Chaqmoq 4, Mantiq 5. Now Chaqmoq is 3rd (▲1), NUU Owls 3rd (▼1).
+      Finder changeOf(String teamId) => find.descendant(
+        of: find.byKey(ValueKey(teamId)),
+        matching: find.textContaining(RegExp('[▲▼]')),
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('t3')),
+          matching: find.text('▲1'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('t4')),
+          matching: find.text('▼1'),
+        ),
+        findsOneWidget,
+      );
+      for (final id in ['t1', 't2', 't5']) {
+        expect(changeOf(id), findsNothing, reason: id);
+      }
+      final semantics = tester.ensureSemantics();
+      expect(find.bySemanticsLabel(RegExp('up 1 place')), findsOneWidget);
+      semantics.dispose();
+
+      // Mantiq jumps from 5th to 1st.
+      await container
+          .read(gamesProvider.notifier)
+          .updateScore('g3', 't5', 2, value: 10);
+      await tester.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('t5')),
+          matching: find.text('▲4'),
+        ),
+        findsOneWidget,
+      );
+
+      // Round tabs rank one round only: no arrows there.
+      await tester.tap(find.text('Round 1'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining(RegExp('[▲▼]')), findsNothing);
+    });
+
+    testWidgets('no rank change on a finished game or in round 1', (
+      tester,
+    ) async {
+      final container = await _pumpGame(tester, 'g4');
+      expect(find.textContaining(RegExp('[▲▼]')), findsNothing);
+
+      // Back to round 1 of the live game: nothing to compare with.
+      await container
+          .read(authProvider.notifier)
+          .signIn(_coordinator, Seed.password);
+      await container.read(gamesProvider.notifier).setRound('g3', 1);
+      Navigator.of(tester.element(find.byType(GamePageScreen)))
+          .pushNamed(AppRoutes.game, arguments: 'g3');
+      await tester.pumpAndSettle();
+      expect(find.text('Round 1 of 3'), findsWidgets);
+      expect(find.textContaining(RegExp('[▲▼]')), findsNothing);
+    });
+
     testWidgets('own team bar: place, gap to the next place and total', (
       tester,
     ) async {

@@ -96,10 +96,15 @@ class LeaderboardRow extends StatelessWidget {
     required this.roundCount,
     this.showMedal = false,
     this.isMine = false,
+    this.rankChange,
   });
 
   final LeaderboardEntry entry;
   final int roundCount;
+
+  /// Places moved since the previous round (live game): ▲1 under the place
+  /// for one up, ▼2 for two down. Nothing for 0 or null.
+  final int? rankChange;
 
   /// Shows 🥇🥈🥉 instead of the place for the top 3 (finished games).
   final bool showMedal;
@@ -136,7 +141,14 @@ class LeaderboardRow extends StatelessWidget {
           _rankCell(
             medal != null
                 ? Text(medal, style: text.titleMedium)
-                : _RankMark(rank: entry.rank),
+                : Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _RankMark(rank: entry.rank),
+                      if (rankChange case final change? when change != 0)
+                        _RankChange(change: change),
+                    ],
+                  ),
           ),
           Expanded(
             child: LayoutBuilder(
@@ -200,6 +212,39 @@ class LeaderboardRow extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "▲1" in turquoise for places gained, "▼2" in red for places lost.
+class _RankChange extends StatelessWidget {
+  const _RankChange({required this.change});
+
+  final int change;
+
+  @override
+  Widget build(BuildContext context) {
+    final up = change > 0;
+    final places = change.abs();
+    return Semantics(
+      label:
+          '${up ? 'up' : 'down'} $places ${places == 1 ? 'place' : 'places'}',
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 2),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            '${up ? '▲' : '▼'}$places',
+            key: ValueKey('rank-change-$change'),
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+              color: up ? Wf.turquoise : Wf.danger,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
+          ),
+        ),
       ),
     );
   }
