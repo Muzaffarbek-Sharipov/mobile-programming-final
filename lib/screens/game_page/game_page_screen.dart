@@ -7,6 +7,7 @@ import '../../providers/providers.dart';
 import '../dashboard/wireframe_style.dart';
 import 'final_results.dart';
 import 'leaderboard_row.dart';
+import 'standings.dart';
 
 /// Game Page (route `/game`): live or final leaderboard of one game.
 ///
@@ -17,9 +18,11 @@ import 'leaderboard_row.dart';
 /// The game comes from `gamesProvider` and the sorted rows from
 /// `leaderboardProvider(gameId)`, so scores entered on Game Control show
 /// up here right away. The current user's team (`myTeamProvider`) is
-/// highlighted with a YOU badge. A finished game shows the podium with
-/// medals and a "Practise these questions" button that opens Past
-/// Questions for this game.
+/// highlighted with a YOU badge. A live game has Overall / Round 1 / …
+/// tabs and a bar at the bottom with the own team's place ("Your team is
+/// 3rd · 1 point behind 2nd place") and total. A finished game shows the
+/// podium with medals and a "Practise these questions" button that opens
+/// Past Questions for this game.
 class GamePageScreen extends ConsumerWidget {
   const GamePageScreen({super.key, required this.gameId});
 
@@ -47,57 +50,165 @@ class GamePageScreen extends ConsumerWidget {
 
     final status = game.status;
     final finished = status == GameStatus.finished;
+    final live = status == GameStatus.live;
+    final standing = live ? myStanding(leaderboard, myTeamId) : null;
     final canPop = Navigator.canPop(context);
-    return WfTheme(
-      child: Scaffold(
-        appBar: AppBar(
-          toolbarHeight: 72,
-          // Chevron back button, as in the wireframes.
-          leading: canPop
-              ? IconButton(
-                  icon: const Icon(Icons.chevron_left, size: 32),
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.maybePop(context),
-                )
-              : null,
-          // Next to the back button; 16 from the edge without one.
-          titleSpacing: canPop ? 0 : 16,
-          title: _GamePageTitle(title: game.title, status: status),
-          actions: [
-            _StatusChip(status: status),
-            const SizedBox(width: 16),
-          ],
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1),
-          ),
-        ),
-        body: finished
-            ? _FinalResults(
-                leaderboard: leaderboard,
-                roundCount: game.roundCount,
-                myTeamId: myTeamId,
-              )
-            : _LiveLeaderboard(
-                leaderboard: leaderboard,
-                status: status,
-                currentRound: game.currentRound,
-                roundCount: game.roundCount,
-                myTeamId: myTeamId,
-              ),
-        bottomNavigationBar: finished
-            ? WfBottomBar(
-                child: WfButton(
-                  'Practise these questions',
-                  primary: true,
-                  onPressed: () => Navigator.pushNamed(
-                    context,
-                    AppRoutes.pastQuestions,
-                    arguments: gameId,
-                  ),
-                ),
+    final scaffold = Scaffold(
+      appBar: AppBar(
+        toolbarHeight: 72,
+        // Chevron back button, as in the wireframes.
+        leading: canPop
+            ? IconButton(
+                icon: const Icon(Icons.chevron_left, size: 32),
+                tooltip: 'Back',
+                onPressed: () => Navigator.maybePop(context),
               )
             : null,
+        // Next to the back button; 16 from the edge without one.
+        titleSpacing: canPop ? 0 : 16,
+        title: _GamePageTitle(title: game.title, status: status),
+        actions: [
+          _StatusChip(status: status),
+          const SizedBox(width: 16),
+        ],
+        // Live: Overall / Round 1 / Round 2 … tabs (S5 wireframe).
+        bottom: live
+            ? _RoundTabs(roundCount: game.roundCount)
+            : const PreferredSize(
+                preferredSize: Size.fromHeight(1),
+                child: Divider(height: 1),
+              ),
+      ),
+      body: finished
+          ? _FinalResults(
+              leaderboard: leaderboard,
+              roundCount: game.roundCount,
+              myTeamId: myTeamId,
+            )
+          : _LiveLeaderboard(
+              leaderboard: leaderboard,
+              status: status,
+              currentRound: game.currentRound,
+              roundCount: game.roundCount,
+              myTeamId: myTeamId,
+              tabs: live,
+            ),
+      bottomNavigationBar: finished
+          ? WfBottomBar(
+              child: WfButton(
+                'Practise these questions',
+                primary: true,
+                onPressed: () => Navigator.pushNamed(
+                  context,
+                  AppRoutes.pastQuestions,
+                  arguments: gameId,
+                ),
+              ),
+            )
+          : standing == null
+          ? null
+          : _MyStandingBar(
+              rank: standing.entry.rank,
+              total: standing.entry.total,
+              title: standing.title,
+              detail: standing.detail,
+            ),
+    );
+    return WfTheme(
+      child: live
+          ? DefaultTabController(length: game.roundCount + 1, child: scaffold)
+          : scaffold,
+    );
+  }
+}
+
+/// "Overall", then one tab per round, under the app bar of a live game.
+class _RoundTabs extends StatelessWidget implements PreferredSizeWidget {
+  const _RoundTabs({required this.roundCount});
+
+  final int roundCount;
+
+  @override
+  Size get preferredSize => const Size.fromHeight(kTextTabBarHeight);
+
+  @override
+  Widget build(BuildContext context) {
+    return TabBar(
+      // Six rounds do not fit on a phone, so the tabs scroll.
+      isScrollable: true,
+      tabAlignment: TabAlignment.start,
+      tabs: [
+        const Tab(text: 'Overall'),
+        for (var round = 1; round <= roundCount; round++)
+          Tab(text: 'Round $round'),
+      ],
+    );
+  }
+}
+
+/// Bar under a live leaderboard with the user's own team (S5 wireframe):
+/// its place in a grey circle, "Your team is 3rd", how far it is from the
+/// next place, and its total.
+class _MyStandingBar extends StatelessWidget {
+  const _MyStandingBar({
+    required this.rank,
+    required this.total,
+    required this.title,
+    this.detail,
+  });
+
+  final int rank;
+  final int total;
+  final String title;
+  final String? detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final bold = text.titleMedium?.copyWith(fontWeight: FontWeight.w700);
+    final detail = this.detail;
+    return WfBottomBar(
+      key: const ValueKey('my-standing'),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: Wf.fill,
+              shape: BoxShape.circle,
+            ),
+            child: Text('$rank', style: bold),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: bold,
+                ),
+                if (detail != null)
+                  Text(
+                    detail,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodyMedium?.copyWith(color: Wf.muted),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Text(
+            '$total',
+            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+        ],
       ),
     );
   }
@@ -126,7 +237,9 @@ class _NoGame extends StatelessWidget {
   }
 }
 
-/// Live (or upcoming) game: round banner, header and one row per team.
+/// Live (or upcoming) game: round banner, then the leaderboard. With
+/// [tabs] (live game) the leaderboard sits in a [TabBarView]: the overall
+/// one first, then one per round, ranked by that round's points.
 class _LiveLeaderboard extends StatelessWidget {
   const _LiveLeaderboard({
     required this.leaderboard,
@@ -134,6 +247,7 @@ class _LiveLeaderboard extends StatelessWidget {
     required this.currentRound,
     required this.roundCount,
     required this.myTeamId,
+    this.tabs = false,
   });
 
   final List<LeaderboardEntry> leaderboard;
@@ -141,9 +255,15 @@ class _LiveLeaderboard extends StatelessWidget {
   final int currentRound;
   final int roundCount;
   final String? myTeamId;
+  final bool tabs;
 
   @override
   Widget build(BuildContext context) {
+    final overall = _Board(
+      leaderboard: leaderboard,
+      roundCount: roundCount,
+      myTeamId: myTeamId,
+    );
     return Column(
       children: [
         _RoundBanner(
@@ -151,7 +271,49 @@ class _LiveLeaderboard extends StatelessWidget {
           currentRound: currentRound,
           roundCount: roundCount,
         ),
-        LeaderboardHeader(roundCount: roundCount),
+        Expanded(
+          child: !tabs
+              ? overall
+              : TabBarView(
+                  children: [
+                    overall,
+                    for (var round = 1; round <= roundCount; round++)
+                      round > currentRound
+                          ? _RoundNotStarted(round: round)
+                          : _Board(
+                              leaderboard: roundLeaderboard(leaderboard, round),
+                              roundCount: 0,
+                              totalLabel: 'POINTS',
+                              myTeamId: myTeamId,
+                            ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Grey header and one row per team. With `roundCount: 0` only the place,
+/// team and [totalLabel] column (a round tab).
+class _Board extends StatelessWidget {
+  const _Board({
+    required this.leaderboard,
+    required this.roundCount,
+    required this.myTeamId,
+    this.totalLabel = 'TOTAL',
+  });
+
+  final List<LeaderboardEntry> leaderboard;
+  final int roundCount;
+  final String? myTeamId;
+  final String totalLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        LeaderboardHeader(roundCount: roundCount, totalLabel: totalLabel),
         if (leaderboard.isEmpty)
           const Expanded(child: Center(child: Text('No teams yet')))
         else
@@ -170,6 +332,28 @@ class _LiveLeaderboard extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Tab of a round the coordinator has not started yet.
+class _RoundNotStarted extends StatelessWidget {
+  const _RoundNotStarted({required this.round});
+
+  final int round;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Text(
+          'Round $round has not started yet',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(color: Wf.muted),
+        ),
+      ),
     );
   }
 }

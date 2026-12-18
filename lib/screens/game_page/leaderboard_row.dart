@@ -18,9 +18,16 @@ abstract final class _Col {
 /// Grey header above the leaderboard: "# TEAM R1 R2 … TOTAL"
 /// (wireframe S5 · Live game).
 class LeaderboardHeader extends StatelessWidget {
-  const LeaderboardHeader({super.key, required this.roundCount});
+  const LeaderboardHeader({
+    super.key,
+    required this.roundCount,
+    this.totalLabel = 'TOTAL',
+  });
 
   final int roundCount;
+
+  /// Label of the last column; a round tab shows "POINTS".
+  final String totalLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +55,7 @@ class LeaderboardHeader extends StatelessWidget {
             ),
           SizedBox(
             width: _Col.total,
-            child: Text('TOTAL', style: style, textAlign: TextAlign.end),
+            child: Text(totalLabel, style: style, textAlign: TextAlign.end),
           ),
         ],
       ),

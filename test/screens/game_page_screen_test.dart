@@ -155,6 +155,142 @@ void main() {
 
       expect(find.text('Round 3 of 3'), findsOneWidget);
     });
+
+    testWidgets('Overall / Round tabs; a round tab ranks by that round', (
+      tester,
+    ) async {
+      await _pumpGame(tester, 'g3', studentId: '240101'); // Bilimdonlar
+
+      final tabs = find.byType(Tab);
+      expect(
+        [for (final t in tester.widgetList<Tab>(tabs)) t.text],
+        ['Overall', 'Round 1', 'Round 2', 'Round 3'],
+      );
+
+      // Round 1: NUU Owls (4) shares 2nd with Bilimdonlar (4).
+      await tester.tap(find.text('Round 1'));
+      await tester.pumpAndSettle();
+      expect(find.text('POINTS'), findsOneWidget);
+      expect(find.text('R1'), findsNothing);
+      expect(_rowOrder(tester), ['t2', 't1', 't4', 't3', 't5']);
+      final ranks = [
+        for (final row in tester.widgetList<LeaderboardRow>(
+          find.byType(LeaderboardRow),
+        ))
+          row.entry.rank,
+      ];
+      expect(ranks, [1, 2, 2, 4, 5]);
+      expect(
+        tester.widget<LeaderboardRow>(find.byKey(const ValueKey('t1'))).isMine,
+        isTrue,
+      );
+
+      // Round 3 has not started (the game is in round 2).
+      // The tabs scroll; with the wide test font Round 3 starts off screen.
+      await tester.ensureVisible(find.text('Round 3'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Round 3'));
+      await tester.pumpAndSettle();
+      expect(find.text('Round 3 has not started yet'), findsOneWidget);
+      expect(find.byType(LeaderboardRow), findsNothing);
+
+      await tester.ensureVisible(find.text('Overall'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Overall'));
+      await tester.pumpAndSettle();
+      expect(find.text('TOTAL'), findsOneWidget);
+      expect(_rowOrder(tester), ['t2', 't1', 't3', 't4', 't5']);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('own team bar: place, gap to the next place and total', (
+      tester,
+    ) async {
+      await _pumpGame(tester, 'g3', studentId: '240101'); // Bilimdonlar, 6
+
+      final bar = find.byKey(const ValueKey('my-standing'));
+      expect(bar, findsOneWidget);
+      for (final text in [
+        '2',
+        'Your team is 2nd',
+        '2 points behind 1st place',
+        '6',
+      ]) {
+        expect(
+          find.descendant(of: bar, matching: find.text(text)),
+          findsOneWidget,
+          reason: text,
+        );
+      }
+    });
+
+    testWidgets('own team bar follows new scores', (tester) async {
+      final container = await _pumpGame(tester, 'g3', studentId: '240101');
+      final bar = find.byKey(const ValueKey('my-standing'));
+
+      // Scores are coordinator only: sign in as one for the change, then
+      // back as the captain of Bilimdonlar.
+      final auth = container.read(authProvider.notifier);
+      await auth.signIn(_coordinator, Seed.password);
+      await container
+          .read(gamesProvider.notifier)
+          .updateScore('g3', 't1', 2, value: 5);
+      await auth.signIn('240101', Seed.password);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: bar, matching: find.text('Your team is 1st')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: bar,
+          matching: find.text('1 point ahead of 2nd place'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.descendant(of: bar, matching: find.text('9')), findsOne);
+    });
+
+    testWidgets('no own team bar when signed out or not playing', (
+      tester,
+    ) async {
+      await _pumpGame(tester, 'g3');
+      expect(find.byKey(const ValueKey('my-standing')), findsNothing);
+    });
+
+    testWidgets('6 round tabs and the bar fit on a 320 dp phone', (
+      tester,
+    ) async {
+      final container = await _pumpGame(tester, 'g1', studentId: _coordinator);
+      tester.view.physicalSize = const Size(320, 640);
+      await tester.pumpAndSettle();
+
+      // g1 is upcoming: no tabs and no bar until it starts.
+      expect(find.byType(TabBar), findsNothing);
+
+      await container
+          .read(gamesProvider.notifier)
+          .updateGame(
+            container
+                .read(gamesProvider)
+                .value!
+                .firstWhere((g) => g.id == 'g1')
+                .copyWith(roundCount: 6),
+          );
+      // Only one game can be live at a time.
+      await container.read(gamesProvider.notifier).endGame('g3');
+      await tester.pumpAndSettle();
+      await container.read(gamesProvider.notifier).startGame('g1');
+      await container
+          .read(authProvider.notifier)
+          .signIn('240101', Seed.password);
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Tab), findsNWidgets(7));
+      expect(find.byKey(const ValueKey('my-standing')), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
   });
 
   group('finished game', () {
