@@ -24,7 +24,11 @@ Future<void> showManageGameSheet(
   return showModalBottomSheet<void>(
     context: context,
     backgroundColor: Wf.card,
+    showDragHandle: true,
     isScrollControlled: true,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(Wf.radiusXl)),
+    ),
     // Keep the coordinator look inside the sheet's own route.
     builder: (_) => WfTheme(
       child: _ManageGameSheet(
@@ -81,22 +85,18 @@ class _ManageGameSheet extends ConsumerWidget {
 
     return SafeArea(
       child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(Wf.s3, 0, Wf.s3, Wf.s3),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              padding: const EdgeInsets.symmetric(horizontal: Wf.s3),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    game.title,
-                    style: text.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
+                  Text(game.title, style: text.headlineSmall),
+                  const SizedBox(height: Wf.s1),
                   Text(
                     '${_date.format(game.startTime)} · $_state',
                     style: text.bodyMedium?.copyWith(color: Wf.muted),
@@ -104,35 +104,45 @@ class _ManageGameSheet extends ConsumerWidget {
                 ],
               ),
             ),
+            const _Label('Game'),
             _Item(
-              icon: Icons.edit_outlined,
+              icon: Icons.edit_rounded,
               title: 'Edit game',
               subtitle: 'Until the game starts',
+              opens: true,
               enabled: game.status == GameStatus.upcoming,
               onTap: () => go(() => editGame(host, game)),
             ),
             _Item(
-              icon: Icons.copy_outlined,
+              icon: Icons.content_copy_rounded,
               title: 'Duplicate game',
               subtitle: 'Copy details to a new draft',
               onTap: () => go(() => showComingSoon(host, 'Duplicating games')),
             ),
+            const _Label('Teams and questions'),
             _Item(
-              icon: Icons.group_outlined,
+              icon: Icons.groups_rounded,
               title: 'Registered teams',
               subtitle: '${game.registeredTeamIds.length} / ${game.teamLimit}',
+              opens: true,
               onTap: () => go(() => _show(GameControlTab.teams)),
             ),
             _Item(
-              icon: Icons.menu_book_outlined,
+              icon: Icons.menu_book_rounded,
               title: 'Questions',
               subtitle: '$questions added · $hidden',
+              opens: true,
               onTap: () => go(() => _show(GameControlTab.questions)),
             ),
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: Wf.s3, vertical: Wf.s3),
+              child: Divider(),
+            ),
             _Item(
-              icon: Icons.delete_outline,
+              icon: Icons.delete_outline_rounded,
               title: 'Delete game',
               subtitle: 'Not available while live',
+              danger: true,
               enabled: game.status != GameStatus.live,
               onTap: () => go(() async {
                 final deleted = await deleteGame(host, game);
@@ -141,12 +151,23 @@ class _ManageGameSheet extends ConsumerWidget {
                 }
               }),
             ),
-            const SizedBox(height: 8),
           ],
         ),
       ),
     );
   }
+}
+
+class _Label extends StatelessWidget {
+  const _Label(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: Wf.s2),
+    child: WfSectionLabel(text),
+  );
 }
 
 class _Item extends StatelessWidget {
@@ -156,6 +177,8 @@ class _Item extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.enabled = true,
+    this.opens = false,
+    this.danger = false,
   });
 
   final IconData icon;
@@ -164,21 +187,42 @@ class _Item extends StatelessWidget {
   final VoidCallback onTap;
   final bool enabled;
 
+  /// Shows a chevron: the row opens another screen or sheet.
+  final bool opens;
+
+  /// Red tile, for the row that deletes.
+  final bool danger;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final (Color fg, Color bg) = switch ((enabled, danger)) {
+      (false, _) => (Wf.muted, Wf.fillLight),
+      (true, true) => (Wf.danger, Wf.dangerSoft),
+      (true, false) => (Wf.lapis, Wf.lapisSoft),
+    };
+
     return ListTile(
       enabled: enabled,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 4),
-      leading: Icon(icon, color: enabled ? Wf.ink : Wf.muted),
+      contentPadding: const EdgeInsets.symmetric(horizontal: Wf.s3),
+      minVerticalPadding: Wf.s3,
+      leading: WfIconTile(icon, color: fg, background: bg),
+      // explicit colours: the tile theme would paint both lines ink
       title: Text(
         title,
-        style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        style: text.titleMedium?.copyWith(
+          color: !enabled ? Wf.muted : (danger ? Wf.danger : Wf.ink),
+        ),
       ),
       subtitle: Text(
         subtitle,
-        style: text.bodyMedium?.copyWith(color: Wf.muted),
+        style: text.bodyMedium?.copyWith(
+          color: enabled ? Wf.muted : Wf.muted.withValues(alpha: 0.7),
+        ),
       ),
+      trailing: opens && enabled
+          ? const Icon(Icons.chevron_right_rounded, color: Wf.muted)
+          : null,
       onTap: onTap,
     );
   }

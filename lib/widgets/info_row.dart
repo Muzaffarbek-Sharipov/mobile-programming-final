@@ -2,12 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../screens/dashboard/wireframe_style.dart';
 
-/// Icon on the left, bold label and a grey value under it, like the
+/// Icon tile on the left, label and a grey value under it, like the
 /// "Date and time" and "Place" rows on Game Details.
 ///
 /// ```dart
 /// InfoRow(
-///   icon: Icons.place_outlined,
+///   icon: Icons.place_rounded,
 ///   label: 'Place',
 ///   value: game.place,
 /// )
@@ -28,38 +28,43 @@ class InfoRow extends StatelessWidget {
   final String? value;
   final Widget? child;
 
+  static const _tile = 40.0;
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: Wf.s3),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Icon(icon, size: 24),
-          ),
-          const SizedBox(width: 16),
+          WfIconTile(icon, size: _tile),
+          const SizedBox(width: Wf.s3),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                if (value != null) ...[
-                  const SizedBox(height: 2),
+            // at least as tall as the tile, so a lone label sits centred
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: _tile),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    value!,
-                    style: text.bodyMedium?.copyWith(color: Wf.muted),
+                    label,
+                    style: text.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
+                  if (value != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      value!,
+                      style: text.bodyMedium?.copyWith(color: Wf.muted),
+                    ),
+                  ],
+                  if (child != null) ...[const SizedBox(height: Wf.s2), child!],
                 ],
-                if (child != null) ...[const SizedBox(height: 8), child!],
-              ],
+              ),
             ),
           ),
         ],

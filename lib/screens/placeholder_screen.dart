@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app.dart';
+import 'dashboard/wireframe_style.dart';
 
 /// Temporary body for screens that are not built yet.
 ///
@@ -32,32 +33,59 @@ class PlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Placeholder', style: theme.textTheme.labelLarge),
-          const SizedBox(height: 4),
-          Text(title, style: theme.textTheme.headlineSmall),
-          Text('Owner: $owner', style: theme.textTheme.bodyMedium),
-          for (final MapEntry(:key, :value) in arguments.entries)
-            Text('$key: $value', style: theme.textTheme.bodyMedium),
-          const SizedBox(height: 24),
-          Text('All routes', style: theme.textTheme.titleMedium),
-          for (final route in AppRoutes.all)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(route),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.pushNamed(
-                context,
-                route,
-                arguments: _sampleArgs(route),
+    final text = Theme.of(context).textTheme;
+    final muted = text.bodyMedium?.copyWith(color: Wf.muted);
+
+    return WfTheme(
+      child: Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: ListView(
+          padding: const EdgeInsets.all(Wf.s4),
+          children: [
+            // same look as EmptyState, which can't sit inside a list
+            const SizedBox(height: Wf.s4),
+            const Center(child: WfArt(WfArtwork.search)),
+            const SizedBox(height: Wf.s5),
+            Text(
+              'Placeholder',
+              textAlign: TextAlign.center,
+              style: text.labelLarge?.copyWith(color: Wf.lapis),
+            ),
+            const SizedBox(height: Wf.s1),
+            Text(title, textAlign: TextAlign.center, style: text.headlineSmall),
+            const SizedBox(height: Wf.s2),
+            Text('Owner: $owner', textAlign: TextAlign.center, style: muted),
+            for (final MapEntry(:key, :value) in arguments.entries)
+              Text('$key: $value', textAlign: TextAlign.center, style: muted),
+            const SizedBox(height: Wf.s6),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(Wf.s1, 0, Wf.s1, Wf.s2),
+              child: Text('All routes', style: text.titleMedium),
+            ),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (final (i, route) in AppRoutes.all.indexed) ...[
+                    if (i > 0) const Divider(indent: Wf.s4, endIndent: Wf.s4),
+                    ListTile(
+                      title: Text(route),
+                      trailing: const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Wf.muted,
+                      ),
+                      onTap: () => Navigator.pushNamed(
+                        context,
+                        route,
+                        arguments: _sampleArgs(route),
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }

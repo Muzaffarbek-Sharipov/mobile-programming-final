@@ -10,11 +10,9 @@ import '../dashboard/wireframe_style.dart';
 /// Past Questions (route `/past-questions`): questions and answers of
 /// finished games, for practice.
 ///
-/// Laid out after the wireframe "S6 · Past questions", with the same
-/// greyscale monospace look as the other screens ([WfTheme]). Questions are
-/// grouped by game (newest first), then by round. Each question is an
-/// [ExpansionTile]: the question is always visible, the answer only after a
-/// tap.
+/// Questions are grouped by game (newest first), then by round. Each
+/// question is a card built on an [ExpansionTile]: the question is always
+/// visible, the answer slides open after a tap.
 ///
 /// The questions come from `questionsProvider` and the game titles and
 /// dates from `gamesProvider`. Only finished games are shown. Above the
@@ -89,13 +87,7 @@ class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
 
     return WfTheme(
       child: Scaffold(
-        appBar: AppBar(
-          title: const Text('Past Questions'),
-          bottom: const PreferredSize(
-            preferredSize: Size.fromHeight(1),
-            child: Divider(height: 1),
-          ),
-        ),
+        appBar: AppBar(title: const Text('Past Questions')),
         body: body,
       ),
     );
@@ -105,7 +97,8 @@ class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
     final all = filterPastQuestions(questions, games);
     if (all.isEmpty) {
       return const EmptyState(
-        icon: Icons.menu_book_outlined,
+        icon: Icons.quiz_rounded,
+        art: WfArtwork.questions,
         message:
             'No past questions yet.\n'
             'They show up here after a game ends.',
@@ -132,16 +125,16 @@ class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
     final groups = groupByGameAndRound(shown);
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s2, Wf.s4, Wf.s6),
       children: [
         _SearchField(
           controller: _search,
           onChanged: (value) => setState(() => _query = value.trim()),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: Wf.s3),
         Wrap(
-          spacing: 8,
-          runSpacing: 8,
+          spacing: Wf.s2,
+          runSpacing: Wf.s2,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             _GameFilter(
@@ -153,15 +146,23 @@ class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
             if (hasFilters) _ClearFiltersButton(onPressed: _clearFilters),
           ],
         ),
-        const SizedBox(height: 8),
-        if (groups.isEmpty) const _NoMatches(),
+        const SizedBox(height: Wf.s2),
+        if (groups.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: Wf.s6),
+            child: EmptyState(
+              icon: Icons.search_rounded,
+              art: WfArtwork.search,
+              message: 'No questions match these filters',
+            ),
+          ),
         for (final game in groups) ...[
           WfSectionLabel(titles[game.gameId] ?? 'Game'),
           for (final round in game.rounds) ...[
             _RoundLabel(round.round),
             for (final question in round.questions)
               Padding(
-                padding: const EdgeInsets.only(bottom: 12),
+                padding: const EdgeInsets.only(bottom: Wf.s3),
                 child: _QuestionCard(
                   key: ValueKey(question.id),
                   question: question,
@@ -232,31 +233,7 @@ List<Question> filterPastQuestions(
   return [for (final (_, q) in kept) q];
 }
 
-/// Shown under the filters when no question matches them.
-class _NoMatches extends StatelessWidget {
-  const _NoMatches();
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 48),
-      child: Column(
-        children: [
-          const Icon(Icons.search_off, size: 56, color: Wf.muted),
-          const SizedBox(height: 16),
-          Text(
-            'No questions match these filters',
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Wf.muted),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// White "Search questions" field with a search icon (S6 wireframe).
+/// White "Search questions" field with a search icon.
 class _SearchField extends StatelessWidget {
   const _SearchField({required this.controller, required this.onChanged});
 
@@ -269,10 +246,9 @@ class _SearchField extends StatelessWidget {
       controller: controller,
       onChanged: onChanged,
       textInputAction: TextInputAction.search,
-      cursorColor: Wf.ink,
       decoration: const InputDecoration(
         hintText: 'Search questions',
-        prefixIcon: Icon(Icons.search),
+        prefixIcon: Icon(Icons.search_rounded, color: Wf.muted),
       ),
     );
   }
@@ -289,8 +265,8 @@ class _ClearFiltersButton extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: Wf.ink,
-        textStyle: Theme.of(context).textTheme.titleSmall
+        minimumSize: const Size(0, 48),
+        textStyle: Theme.of(context).textTheme.labelLarge
             ?.copyWith(fontWeight: FontWeight.w700),
       ),
       child: const Text('Clear filters'),
@@ -298,8 +274,8 @@ class _ClearFiltersButton extends StatelessWidget {
   }
 }
 
-/// Rounded pill around a filter control: black when the filter is set,
-/// grey when it is not.
+/// Pill around a filter control: light blue when the filter is set, white
+/// with a thin border when it is not. The colour fades between the two.
 class _FilterPill extends StatelessWidget {
   const _FilterPill({required this.active, required this.child});
 
@@ -308,20 +284,22 @@ class _FilterPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: 44,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    final fg = active ? Wf.lapis : Wf.ink;
+    return AnimatedContainer(
+      duration: Wf.motion(context, Wf.smooth),
+      curve: Wf.curve,
+      height: 48,
+      padding: const EdgeInsets.symmetric(horizontal: Wf.s4),
       decoration: BoxDecoration(
-        color: active ? Wf.ink : Wf.fill,
-        borderRadius: BorderRadius.circular(22),
+        color: active ? Wf.lapisSoft : Wf.card,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: active ? Wf.lapisSoft : Wf.line),
       ),
       child: DefaultTextStyle.merge(
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-          fontWeight: FontWeight.w700,
-          color: active ? Colors.white : Wf.ink,
-        ),
+        style: Theme.of(context).textTheme.labelLarge
+            ?.copyWith(fontWeight: FontWeight.w700, color: fg),
         child: IconTheme.merge(
-          data: IconThemeData(color: active ? Colors.white : Wf.ink),
+          data: IconThemeData(color: fg, size: 20),
           child: Center(widthFactor: 1, child: child),
         ),
       ),
@@ -346,7 +324,8 @@ class _GameFilter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = value != null;
-    final text = Theme.of(context).textTheme.titleSmall
+    final fg = active ? Wf.lapis : Wf.ink;
+    final text = Theme.of(context).textTheme.labelLarge
         ?.copyWith(fontWeight: FontWeight.w700);
     Widget pillLabel(String label) => Center(
       child: ConstrainedBox(
@@ -356,7 +335,7 @@ class _GameFilter extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: text?.copyWith(color: active ? Colors.white : Wf.ink),
+          style: text?.copyWith(color: fg),
         ),
       ),
     );
@@ -368,10 +347,11 @@ class _GameFilter extends StatelessWidget {
           value: value,
           onChanged: onChanged,
           isDense: true,
+          icon: const Icon(Icons.expand_more_rounded, size: 20),
           borderRadius: BorderRadius.circular(Wf.radius),
           dropdownColor: Wf.card,
-          iconEnabledColor: active ? Colors.white : Wf.ink,
-          style: text?.copyWith(color: Wf.ink),
+          iconEnabledColor: fg,
+          style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Wf.ink),
           // What the closed pill shows: "Game · All", or the picked game's
           // title. With no game picked the button shows its hint.
           hint: pillLabel('Game · All'),
@@ -409,14 +389,14 @@ class _DateFilter extends StatelessWidget {
       type: MaterialType.transparency,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        customBorder: const StadiumBorder(),
         child: _FilterPill(
           active: range != null,
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(Icons.date_range, size: 18),
-              const SizedBox(width: 8),
+              const Icon(Icons.date_range_rounded),
+              const SizedBox(width: Wf.s2),
               Text(label),
             ],
           ),
@@ -463,18 +443,18 @@ class _RoundLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.only(bottom: Wf.s2),
       child: Align(
-        alignment: Alignment.centerLeft,
+        alignment: AlignmentDirectional.centerStart,
         child: WfBadge('Round $round'),
       ),
     );
   }
 }
 
-/// White card with the question. Collapsed it shows a grey
-/// "Tap to reveal answer" bar; expanded it shows the answer and
-/// "Hide answer".
+/// White card with the question. Closed, it shows a "Tap to reveal answer"
+/// bar; a tap on the card slides the answer open, with "Hide answer" under
+/// it. The answer is only built while open.
 class _QuestionCard extends StatefulWidget {
   const _QuestionCard({super.key, required this.question});
 
@@ -494,87 +474,152 @@ class _QuestionCardState extends State<_QuestionCard> {
     super.dispose();
   }
 
+  void _changed(bool open) {
+    Wf.tick();
+    setState(() => _revealed = open);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final duration = Wf.motion(context, Wf.smooth);
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
         controller: _controller,
-        onExpansionChanged: (open) => setState(() => _revealed = open),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        tilePadding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-        // The grey bar / "Hide answer" say what a tap does, no chevron.
+        onExpansionChanged: _changed,
+        expansionAnimationStyle: AnimationStyle(
+          duration: duration,
+          reverseDuration: duration,
+          curve: Wf.curve,
+          reverseCurve: Wf.curve,
+        ),
+        minTileHeight: 0,
+        tilePadding: const EdgeInsets.all(Wf.s4),
+        childrenPadding: const EdgeInsets.fromLTRB(Wf.s4, 0, Wf.s4, Wf.s2),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        // The bar and "Hide answer" say what a tap does, no chevron.
         showTrailingIcon: false,
         title: Text(
           widget.question.text,
-          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleMedium,
         ),
-        subtitle: _revealed
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Container(
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: Wf.fill,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    'Tap to reveal answer',
-                    style: text.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-        children: [
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Wf.fill,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'ANSWER',
-                  style: text.labelMedium?.copyWith(
-                    color: Wf.muted,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.question.answer,
-                  style: text.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
+        // The bar folds away while the answer opens under it.
+        subtitle: AnimatedSwitcher(
+          duration: duration,
+          switchInCurve: Wf.curve,
+          switchOutCurve: Wf.curve,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SizeTransition(
+              sizeFactor: animation,
+              alignment: AlignmentDirectional.topStart,
+              child: child,
             ),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: _controller.collapse,
-              style: TextButton.styleFrom(
-                foregroundColor: Wf.ink,
-                textStyle: text.titleSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              child: const Text('Hide answer'),
-            ),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: AlignmentDirectional.topStart,
+            children: [...previous, ?current],
           ),
-        ],
+          child: _revealed
+              ? const SizedBox(key: ValueKey('open'), width: double.infinity)
+              : const _RevealBar(key: ValueKey('hint')),
+        ),
+        children: [_Answer(answer: widget.question.answer, onHide: _hide)],
       ),
+    );
+  }
+
+  void _hide() => _controller.collapse();
+}
+
+/// Light bar that says what a tap on the card does.
+class _RevealBar extends StatelessWidget {
+  const _RevealBar({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(top: Wf.s3),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: Wf.s3, vertical: Wf.s2),
+        decoration: BoxDecoration(
+          color: Wf.fillLight,
+          borderRadius: BorderRadius.circular(Wf.radiusSm),
+        ),
+        child: Text(
+          'Tap to reveal answer',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: Wf.lapis, fontWeight: FontWeight.w700),
+        ),
+      ),
+    );
+  }
+}
+
+/// The answer on a turquoise panel, then "Hide answer". A tap on the panel
+/// hides it too.
+class _Answer extends StatelessWidget {
+  const _Answer({required this.answer, required this.onHide});
+
+  final String answer;
+  final VoidCallback onHide;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final radius = BorderRadius.circular(Wf.radiusSm);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: Wf.turquoiseSoft,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: onHide,
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsets.all(Wf.s4),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ANSWER',
+                      style: text.labelMedium?.copyWith(
+                        color: Wf.muted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: Wf.s1),
+                    Text(
+                      answer,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: Wf.s1),
+        TextButton(
+          onPressed: onHide,
+          style: TextButton.styleFrom(
+            minimumSize: const Size(0, 40),
+            padding: const EdgeInsets.symmetric(horizontal: Wf.s2),
+            textStyle: text.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          child: const Text('Hide answer'),
+        ),
+      ],
     );
   }
 }

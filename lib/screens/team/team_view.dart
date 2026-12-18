@@ -6,7 +6,10 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../auth/validators.dart';
 import '../dashboard/wireframe_style.dart';
+import '../profile/danger_button.dart';
+import 'initials_avatar.dart';
 import 'student_id_field.dart';
+import 'team_seats.dart';
 
 class TeamView extends ConsumerWidget {
   const TeamView({super.key, required this.team});
@@ -24,82 +27,126 @@ class TeamView extends ConsumerWidget {
     final pending = team.invitedIds.length;
     final amCaptain = me != null && team.isCaptain(me.id);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  team.name,
-                  style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  '${team.memberIds.length} of ${Team.maxSize} players'
-                  '${pending > 0 ? ' · $pending pending' : ''}',
-                  style: text.bodyMedium?.copyWith(color: Wf.muted),
-                ),
-              ],
+    final spots = team.spotsLeft;
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Wf.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WfReveal(
+            child: WfHero(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      InitialsAvatar(team.name, size: 56, square: true),
+                      const SizedBox(width: Wf.s4),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              team.name,
+                              style: text.headlineSmall?.copyWith(
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: Wf.s1),
+                            Text(
+                              '${team.memberIds.length} of ${Team.maxSize} players'
+                              '${pending > 0 ? ' · $pending pending' : ''}',
+                              style: text.bodyMedium?.copyWith(
+                                color: Colors.white.withValues(alpha: 0.78),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: Wf.s5),
+                  TeamSeats(
+                    taken: team.memberIds.length,
+                    pending: pending,
+                    onDark: true,
+                  ),
+                  const SizedBox(height: Wf.s2),
+                  Text(
+                    switch (spots) {
+                      0 => 'No spots left',
+                      1 => '1 spot left',
+                      _ => '$spots spots left',
+                    },
+                    style: text.labelMedium?.copyWith(
+                      color: Colors.white.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        const WfSectionLabel('Members'),
-        if (people.isLoading && users.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(24),
-            child: Center(child: CircularProgressIndicator()),
-          )
-        else
-          Card(
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              children: [
-                for (final id in team.memberIds)
-                  _PersonTile(
-                    user: users[id],
-                    isMe: id == me?.id,
-                    badge: team.isCaptain(id)
-                        ? const WfBadge('Captain', dark: true)
-                        : const WfBadge('Accepted'),
-                    onRemove: amCaptain && id != me.id
-                        ? () => _remove(context, ref, id, users[id])
-                        : null,
-                  ),
-                for (final id in team.invitedIds)
-                  _PersonTile(
-                    user: users[id],
-                    isMe: false,
-                    badge: const WfBadge('Pending', onGrey: true),
-                    onCancel: amCaptain
-                        ? () => _cancelInvite(context, ref, id, users[id])
-                        : null,
-                  ),
-              ],
-            ),
-          ),
-        if (amCaptain) ...[
-          const SizedBox(height: 8),
-          const WfSectionLabel('Invite players'),
-          if (team.spotsLeft > 0)
-            _InviteMore(team: team)
+          const SizedBox(height: Wf.s2),
+          const WfSectionLabel('Members'),
+          if (people.isLoading && users.isEmpty)
+            const Padding(
+              padding: EdgeInsets.all(Wf.s6),
+              child: Center(child: CircularProgressIndicator.adaptive()),
+            )
           else
-            Text(
-              'The team is full (${Team.maxSize} players with invites).',
-              style: text.bodyMedium?.copyWith(color: Wf.muted),
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: Wf.s1),
+                child: Column(
+                  children: [
+                    for (final id in team.memberIds)
+                      _PersonTile(
+                        user: users[id],
+                        isMe: id == me?.id,
+                        captain: team.isCaptain(id),
+                        badge: team.isCaptain(id)
+                            ? const WfBadge('Captain', dark: true)
+                            : const WfBadge('Accepted'),
+                        onRemove: amCaptain && id != me.id
+                            ? () => _remove(context, ref, id, users[id])
+                            : null,
+                      ),
+                    if (team.invitedIds.isNotEmpty)
+                      const Divider(indent: Wf.s4, endIndent: Wf.s4),
+                    for (final id in team.invitedIds)
+                      _PersonTile(
+                        user: users[id],
+                        isMe: false,
+                        pending: true,
+                        badge: const WfBadge('Pending'),
+                        onCancel: amCaptain
+                            ? () => _cancelInvite(context, ref, id, users[id])
+                            : null,
+                      ),
+                  ],
+                ),
+              ),
             ),
+          if (amCaptain) ...[
+            const SizedBox(height: Wf.s2),
+            const WfSectionLabel('Invite players'),
+            if (spots > 0)
+              _InviteMore(team: team)
+            else
+              WfNote(
+                'The team is full (${Team.maxSize} players with invites).',
+              ),
+          ],
+          const SizedBox(height: Wf.s8),
+          DangerButton(
+            'Leave team',
+            onPressed: me == null ? null : () => _leave(context, ref, users),
+          ),
+          const SizedBox(height: Wf.s2),
         ],
-        const SizedBox(height: 32),
-        WfButton(
-          'Leave team',
-          icon: Icons.logout,
-          onPressed: me == null ? null : () => _leave(context, ref, users),
-        ),
-      ],
+      ),
     );
   }
 
@@ -206,8 +253,14 @@ Future<bool> _confirm(
           onPressed: () => Navigator.pop(context, false),
           child: Text(dismiss),
         ),
+        // every confirm here removes someone or ends something
         FilledButton(
           onPressed: () => Navigator.pop(context, true),
+          style: FilledButton.styleFrom(
+            backgroundColor: Wf.danger,
+            foregroundColor: Colors.white,
+            minimumSize: const Size(0, 44),
+          ),
           child: Text(action),
         ),
       ],
@@ -292,6 +345,8 @@ class _PersonTile extends StatelessWidget {
     required this.user,
     required this.isMe,
     required this.badge,
+    this.captain = false,
+    this.pending = false,
     this.onRemove,
     this.onCancel,
   });
@@ -299,46 +354,56 @@ class _PersonTile extends StatelessWidget {
   final AppUser? user;
   final bool isMe;
   final Widget badge;
+  final bool captain;
+  final bool pending;
   final VoidCallback? onRemove;
   final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     final name = user?.name ?? '…';
-    final initials = name
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .map((p) => p[0])
-        .join()
-        .toUpperCase();
+    final action = onRemove ?? onCancel;
 
     return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: Wf.fill,
-        foregroundColor: Wf.ink,
-        child: Text(initials),
+      contentPadding: const EdgeInsets.only(left: Wf.s4, right: Wf.s1),
+      minVerticalPadding: Wf.s3,
+      leading: InitialsAvatar(
+        name,
+        ring: captain ? Wf.gold : null,
+        faded: pending,
       ),
-      title: Text(isMe ? '$name (you)' : name),
-      subtitle: Text(user?.studentId ?? ''),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          badge,
-          if (onRemove != null)
-            IconButton(
-              tooltip: 'Remove $name',
-              icon: const Icon(Icons.person_remove_outlined),
-              onPressed: onRemove,
-            ),
-          if (onCancel != null)
-            IconButton(
-              tooltip: 'Cancel invite for $name',
-              icon: const Icon(Icons.close),
-              onPressed: onCancel,
-            ),
-        ],
+      title: Text(
+        isMe ? '$name (you)' : name,
+        style: text.titleMedium?.copyWith(color: pending ? Wf.muted : Wf.ink),
       ),
+      // badge sits under the name so the trailing slot only holds the action
+      subtitle: Padding(
+        padding: const EdgeInsets.only(top: Wf.s1),
+        child: Wrap(
+          spacing: Wf.s2,
+          runSpacing: Wf.s1,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            if (user?.studentId case final id? when id.isNotEmpty) Text(id),
+            badge,
+          ],
+        ),
+      ),
+      trailing: action == null
+          ? null
+          : IconButton(
+              tooltip: onRemove != null
+                  ? 'Remove $name'
+                  : 'Cancel invite for $name',
+              color: Wf.muted,
+              icon: Icon(
+                onRemove != null
+                    ? Icons.person_remove_outlined
+                    : Icons.close_rounded,
+              ),
+              onPressed: action,
+            ),
     );
   }
 }

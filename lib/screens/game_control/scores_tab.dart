@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
+import 'control_widgets.dart';
 import 'end_game_dialog.dart';
 import 'game_actions.dart';
 import 'game_control_screen.dart';
@@ -55,60 +56,65 @@ class _ReadyToStartState extends ConsumerState<_ReadyToStart> {
     ];
     final rounds = {for (final q in questions) q.round}.length;
 
+    final checks = [
+      _CheckRow(
+        done: game.registeredTeamIds.isNotEmpty,
+        title:
+            '${plural(game.registeredTeamIds.length, 'team')} '
+            'registered',
+        subtitle: 'Registration closes on start',
+        action: 'View',
+        onAction: () => widget.onShowTab(GameControlTab.teams),
+      ),
+      _CheckRow(
+        done: questions.isNotEmpty,
+        title: questions.isEmpty
+            ? 'No questions yet'
+            : '${plural(questions.length, 'question')} in '
+                  '${plural(rounds, 'round')}',
+        subtitle: 'Can also be added later',
+        action: 'View',
+        onAction: () => widget.onShowTab(GameControlTab.questions),
+      ),
+      if (missing.isNotEmpty)
+        _CheckRow(
+          done: false,
+          title: missing.length == 1
+              ? '1 question has no answer'
+              : '${missing.length} questions have no answer',
+          subtitle: 'Round ${missing.first.round}',
+          action: 'Fix',
+          onAction: () => widget.onShowTab(GameControlTab.questions),
+        ),
+    ];
+
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+            padding: const EdgeInsets.fromLTRB(Wf.s4, 0, Wf.s4, Wf.s4),
             children: [
               const WfSectionLabel('Pre-start checklist'),
               Card(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: Wf.s1),
                   child: Column(
                     children: [
-                      _CheckRow(
-                        done: game.registeredTeamIds.isNotEmpty,
-                        title:
-                            '${plural(game.registeredTeamIds.length, 'team')} '
-                            'registered',
-                        subtitle: 'Registration closes on start',
-                        action: 'View',
-                        onAction: () => widget.onShowTab(GameControlTab.teams),
-                      ),
-                      _CheckRow(
-                        done: questions.isNotEmpty,
-                        title: questions.isEmpty
-                            ? 'No questions yet'
-                            : '${plural(questions.length, 'question')} in '
-                                  '${plural(rounds, 'round')}',
-                        subtitle: 'Can also be added later',
-                        action: 'View',
-                        onAction: () =>
-                            widget.onShowTab(GameControlTab.questions),
-                      ),
-                      if (missing.isNotEmpty)
-                        _CheckRow(
-                          done: false,
-                          title: missing.length == 1
-                              ? '1 question has no answer'
-                              : '${missing.length} questions have no answer',
-                          subtitle: 'Round ${missing.first.round}',
-                          action: 'Fix',
-                          onAction: () =>
-                              widget.onShowTab(GameControlTab.questions),
-                        ),
+                      for (final (i, row) in checks.indexed) ...[
+                        if (i > 0) const Divider(indent: 60, endIndent: Wf.s4),
+                        row,
+                      ],
                     ],
                   ),
                 ),
               ),
               const WfSectionLabel('Starting round'),
-              WfSegmented(
-                labels: [for (var r = 1; r <= game.roundCount; r++) 'Round $r'],
-                selected: _startRound,
-                onSelected: (i) => setState(() => _startRound = i),
+              RoundPicker(
+                count: game.roundCount,
+                selected: _startRound + 1,
+                onSelected: (r) => setState(() => _startRound = r - 1),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: Wf.s4),
               const WfNote(
                 'Once started, the game shows as Live to every student '
                 'and the leaderboard opens.',
@@ -119,19 +125,21 @@ class _ReadyToStartState extends ConsumerState<_ReadyToStart> {
         WfBottomBar(
           child: Column(
             mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                width: double.infinity,
-                // Once live, this tab rebuilds as the scoring view.
-                child: WfButton(
-                  'Start game',
-                  primary: true,
-                  onPressed: () =>
-                      startGame(context, game, round: _startRound + 1),
-                ),
+              // Once live, this tab rebuilds as the scoring view.
+              WfButton(
+                'Start game',
+                primary: true,
+                onPressed: () =>
+                    startGame(context, game, round: _startRound + 1),
               ),
+              const SizedBox(height: Wf.s1),
               TextButton(
-                style: TextButton.styleFrom(foregroundColor: Wf.ink),
+                style: TextButton.styleFrom(
+                  foregroundColor: Wf.muted,
+                  minimumSize: const Size.fromHeight(44),
+                ),
                 onPressed: () => Navigator.maybePop(context),
                 child: const Text('Not yet'),
               ),
@@ -162,29 +170,34 @@ class _CheckRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 8, 4, 8),
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s3, Wf.s1, Wf.s3),
       child: Row(
         children: [
-          Container(
+          // A ticked or empty box, read like a checklist on paper.
+          AnimatedContainer(
+            duration: Wf.motion(context, Wf.smooth),
+            curve: Wf.curve,
             width: 28,
             height: 28,
             decoration: BoxDecoration(
-              color: done ? Wf.ink : Wf.fill,
-              borderRadius: BorderRadius.circular(6),
+              color: done ? Wf.turquoise : Wf.card,
+              borderRadius: BorderRadius.circular(8),
+              border: Border.all(
+                color: done ? Wf.turquoise : Wf.line,
+                width: 2,
+              ),
             ),
             child: done
-                ? const Icon(Icons.check, size: 18, color: Colors.white)
+                ? const Icon(Icons.check_rounded, size: 18, color: Wf.card)
                 : null,
           ),
-          const SizedBox(width: 16),
+          const SizedBox(width: Wf.s4),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700),
-                ),
+                Text(title, style: text.titleSmall),
+                const SizedBox(height: 2),
                 Text(
                   subtitle,
                   style: text.bodySmall?.copyWith(color: Wf.muted),
@@ -193,7 +206,7 @@ class _CheckRow extends StatelessWidget {
             ),
           ),
           TextButton(
-            style: TextButton.styleFrom(foregroundColor: Wf.ink),
+            style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: onAction,
             child: Text(action),
           ),
@@ -203,7 +216,7 @@ class _CheckRow extends StatelessWidget {
   }
 }
 
-/// One score change made on this phone, for the line next to Undo.
+/// One score change made on this phone, for the line above Undo.
 typedef _Change = ({String teamId, int round, int delta, DateTime at});
 
 class _Scoring extends ConsumerStatefulWidget {
@@ -324,26 +337,25 @@ class _ScoringState extends ConsumerState<_Scoring>
         : [for (final e in board) e.teamId];
     final canUndo = _live && _notifier.canUndo(_game.id);
     final last = _changes.isEmpty ? null : _changes.last;
+    final muted = text.bodyMedium?.copyWith(color: Wf.muted);
 
     return Column(
       children: [
         Expanded(
           child: ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(Wf.s4),
             children: [
-              WfSegmented(
-                labels: [
-                  for (var r = 1; r <= _game.roundCount; r++) 'Round $r',
-                ],
-                selected: _round - 1,
+              RoundPicker(
+                count: _game.roundCount,
+                selected: _round,
                 // can fix earlier rounds, but not score one that hasn't
                 // started; tapping a later round offers to start it
                 enabledCount: _live ? _currentRound : null,
-                onSelected: (i) => setState(() => _round = i + 1),
-                onLockedSelected: (i) => switchRound(context, _game, i + 1),
+                onSelected: (r) => setState(() => _round = r),
+                onLockedSelected: (r) => switchRound(context, _game, r),
               ),
               if (_live) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: Wf.s3),
                 Row(
                   children: [
                     Text(
@@ -353,41 +365,75 @@ class _ScoringState extends ConsumerState<_Scoring>
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const SizedBox(width: 12),
-                    for (final step in _steps)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: _StepChip(
-                          key: ValueKey('step-$step'),
-                          step: step,
-                          selected: _step == step,
-                          onTap: () => setState(() => _step = step),
+                    const SizedBox(width: Wf.s3),
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Wf.fill,
+                        borderRadius: BorderRadius.circular(Wf.radius),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          for (final step in _steps)
+                            _StepChip(
+                              key: ValueKey('step-$step'),
+                              step: step,
+                              selected: _step == step,
+                              onTap: () => setState(() => _step = step),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: Wf.s2),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerRight,
+                        child: AnimatedSwitcher(
+                          duration: Wf.motion(context, Wf.fast),
+                          child: _pending > 0
+                              ? Text(
+                                  'Saving…',
+                                  key: const ValueKey('saving'),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: muted,
+                                )
+                              : Row(
+                                  key: const ValueKey('saved'),
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const Icon(
+                                      Icons.check_rounded,
+                                      size: 18,
+                                      color: Wf.turquoise,
+                                    ),
+                                    const SizedBox(width: Wf.s1),
+                                    Flexible(
+                                      child: Text(
+                                        'Saved',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                         ),
                       ),
-                    const Spacer(),
-                    if (_pending > 0)
-                      Text(
-                        'Saving…',
-                        style: text.bodyMedium?.copyWith(color: Wf.muted),
-                      )
-                    else ...[
-                      const Icon(Icons.check, size: 18, color: Wf.muted),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Saved',
-                        style: text.bodyMedium?.copyWith(color: Wf.muted),
-                      ),
-                    ],
+                    ),
                   ],
                 ),
               ],
-              const SizedBox(height: 16),
+              const SizedBox(height: Wf.s4),
               Card(
+                clipBehavior: Clip.antiAlias,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  padding: const EdgeInsets.symmetric(vertical: Wf.s1),
                   child: Column(
                     children: [
-                      for (final id in teamIds)
+                      for (final (i, id) in teamIds.indexed) ...[
+                        if (i > 0)
+                          const Divider(indent: Wf.s3, endIndent: Wf.s3),
                         _ScoreRow(
                           key: ValueKey(id),
                           rank: rank[id] ?? 0,
@@ -400,13 +446,14 @@ class _ScoringState extends ConsumerState<_Scoring>
                           onTapScore: () =>
                               _type(id, names[id]?.name ?? 'this team'),
                         ),
+                      ],
                     ],
                   ),
                 ),
               ),
               if (_live)
                 Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  padding: const EdgeInsets.only(top: Wf.s3),
                   child: Text(
                     'Tap a score to type it.',
                     textAlign: TextAlign.center,
@@ -418,52 +465,89 @@ class _ScoringState extends ConsumerState<_Scoring>
         ),
         if (_live)
           WfBottomBar(
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                WfButton(
-                  'Undo',
-                  icon: Icons.undo,
-                  onPressed: canUndo ? _undo : null,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
+                // What Undo would take back, or where the game is.
+                AnimatedSwitcher(
+                  duration: Wf.motion(context, Wf.fast),
+                  layoutBuilder: (current, previous) => Stack(
+                    alignment: Alignment.centerLeft,
+                    children: [...previous, ?current],
+                  ),
                   child: last == null
                       ? Text(
                           'Round $_currentRound of ${_game.roundCount}',
-                          style: text.bodyMedium?.copyWith(color: Wf.muted),
+                          key: const ValueKey('round'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: muted,
                         )
-                      : Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                      : Row(
+                          key: ValueKey(_changes.length),
                           children: [
-                            Text(
-                              '${names[last.teamId]?.name ?? ''} '
-                              '${last.delta > 0 ? '+' : ''}${last.delta}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
+                            const Icon(
+                              Icons.history_rounded,
+                              size: 18,
+                              color: Wf.muted,
+                            ),
+                            const SizedBox(width: Wf.s2),
+                            Flexible(
+                              child: Text(
+                                '${names[last.teamId]?.name ?? ''} '
+                                '${last.delta > 0 ? '+' : ''}${last.delta}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            Text(
-                              'Round ${last.round} · ${_time.format(last.at)}',
-                              style: text.bodySmall?.copyWith(color: Wf.muted),
+                            const SizedBox(width: Wf.s2),
+                            Flexible(
+                              child: Text(
+                                'Round ${last.round} · ${_time.format(last.at)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: text.bodySmall?.copyWith(
+                                  color: Wf.muted,
+                                ),
+                              ),
                             ),
                           ],
                         ),
                 ),
-                const SizedBox(width: 12),
-                _lastRound
-                    ? WfButton(
-                        'End game',
-                        primary: true,
-                        onPressed: () => showEndGameDialog(context, _game),
-                      )
-                    : WfButton(
-                        'Next round',
-                        primary: true,
-                        onPressed: () =>
-                            switchRound(context, _game, _currentRound + 1),
-                      ),
+                const SizedBox(height: Wf.s3),
+                WfButtonRow(
+                  children: [
+                    WfButton('Undo', onPressed: canUndo ? _undo : null),
+                    _lastRound
+                        ? WfPressable(
+                            child: FilledButton(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: Wf.danger,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: Wf.s3,
+                                ),
+                              ),
+                              onPressed: () =>
+                                  showEndGameDialog(context, _game),
+                              child: const Text(
+                                'End game',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          )
+                        : WfButton(
+                            'Next round',
+                            primary: true,
+                            onPressed: () =>
+                                switchRound(context, _game, _currentRound + 1),
+                          ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -528,7 +612,9 @@ class _ScoreDialogState extends State<_ScoreDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return AlertDialog(
+      scrollable: true,
       title: Text('${widget.teamName} · Round ${widget.round}'),
       content: Form(
         key: _formKey,
@@ -537,28 +623,27 @@ class _ScoreDialogState extends State<_ScoreDialog> {
           autofocus: true,
           keyboardType: TextInputType.number,
           textInputAction: TextInputAction.done,
+          textAlign: TextAlign.center,
+          style: text.headlineMedium,
           decoration: const InputDecoration(
             labelText: 'Score',
             errorMaxLines: 2,
-            filled: true,
             fillColor: Wf.page,
           ),
           validator: _validate,
           onFieldSubmitted: (_) => _submit(),
         ),
       ),
-      actions: [
-        WfButtonRow(
-          children: [
-            WfButton('Cancel', onPressed: () => Navigator.pop(context)),
-            WfButton('Save', primary: true, onPressed: _submit),
-          ],
-        ),
-      ],
+      actions: dialogActions(
+        confirm: 'Save',
+        onCancel: () => Navigator.pop(context),
+        onConfirm: _submit,
+      ),
     );
   }
 }
 
+/// One cell of the step picker; the selected one gets the blue thumb.
 class _StepChip extends StatelessWidget {
   const _StepChip({
     super.key,
@@ -573,21 +658,34 @@ class _StepChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? Wf.ink : Wf.fill,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          if (!selected) Wf.tick();
+          onTap();
+        },
         child: SizedBox(
-          width: 52,
-          height: 44,
-          child: Center(
-            child: Text(
-              '$step',
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
-                color: selected ? Colors.white : Wf.ink,
+          width: 48,
+          height: 48,
+          child: Padding(
+            padding: const EdgeInsets.all(Wf.s1),
+            child: AnimatedContainer(
+              duration: Wf.motion(context, Wf.smooth),
+              curve: Wf.curve,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: selected ? Wf.lapis : Wf.fill,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                '$step',
+                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: selected ? Colors.white : Wf.ink,
+                ),
               ),
             ),
           ),
@@ -622,60 +720,62 @@ class _ScoreRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    // The name's nearest Row is this one, with the buttons in it.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
+      padding: const EdgeInsets.symmetric(horizontal: Wf.s3, vertical: Wf.s2),
       child: Row(
         children: [
-          SizedBox(
-            width: 28,
-            child: Text(
-              '$rank',
-              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
+          RankTile(rank, size: 28),
+          const SizedBox(width: Wf.s3),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   name,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   style: text.titleMedium?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 if (editable)
-                  Text(
+                  TickingText(
                     'Total $total',
+                    alignment: AlignmentDirectional.centerStart,
                     style: text.bodySmall?.copyWith(color: Wf.muted),
                   ),
               ],
             ),
           ),
           if (editable) ...[
+            const SizedBox(width: Wf.s2),
             _SquareButton(
               tooltip: 'Minus',
-              icon: Icons.remove,
+              icon: Icons.remove_rounded,
               dark: false,
               onTap: onMinus,
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: Wf.s1),
             Tooltip(
               message: 'Type a score',
               child: Material(
-                color: Wf.fillLight,
-                borderRadius: BorderRadius.circular(8),
+                color: Wf.card,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(Wf.radiusSm),
+                  side: const BorderSide(color: Wf.line, width: 1.5),
+                ),
                 child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(Wf.radiusSm),
                   onTap: onTapScore,
                   child: SizedBox(
                     width: 52,
-                    height: 44,
+                    height: 48,
                     child: Center(
-                      child: Text(
+                      child: TickingText(
                         '$score',
                         style: text.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ),
@@ -683,18 +783,20 @@ class _ScoreRow extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(width: 6),
+            const SizedBox(width: Wf.s1),
             _SquareButton(
               tooltip: 'Plus',
-              icon: Icons.add,
+              icon: Icons.add_rounded,
               dark: true,
               onTap: onPlus,
             ),
-          ] else
+          ] else ...[
+            const SizedBox(width: Wf.s3),
             Text(
               '$total',
-              style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
             ),
+          ],
         ],
       ),
     );
@@ -718,16 +820,18 @@ class _SquareButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return Tooltip(
       message: tooltip,
-      child: Material(
-        color: dark ? Wf.ink : Wf.fill,
-        borderRadius: BorderRadius.circular(8),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(8),
-          onTap: onTap,
-          child: SizedBox(
-            width: 44,
-            height: 44,
-            child: Icon(icon, color: dark ? Colors.white : Wf.ink),
+      child: WfPressable(
+        child: Material(
+          color: dark ? Wf.ink : Wf.fill,
+          borderRadius: BorderRadius.circular(Wf.radiusSm),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Wf.radiusSm),
+            onTap: onTap,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(icon, color: dark ? Colors.white : Wf.ink),
+            ),
           ),
         ),
       ),

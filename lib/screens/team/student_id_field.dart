@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../dashboard/wireframe_style.dart';
+
 // Student ID input with an add button, used for team invites.
 class StudentIdField extends StatelessWidget {
   const StudentIdField({
@@ -28,19 +30,36 @@ class StudentIdField extends StatelessWidget {
         hintText: '240412',
         errorText: error,
         errorMaxLines: 2,
-        suffixIcon: busy
-            ? const Padding(
-                padding: EdgeInsets.all(14),
-                child: SizedBox.square(
-                  dimension: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-              )
-            : IconButton(
-                tooltip: 'Add teammate',
-                icon: const Icon(Icons.person_add_alt),
-                onPressed: onAdd,
-              ),
+        suffixIcon: Padding(
+          padding: const EdgeInsets.only(right: Wf.s1 + 2),
+          child: AnimatedSwitcher(
+            duration: Wf.motion(context, Wf.fast),
+            child: busy
+                ? const SizedBox.square(
+                    key: ValueKey('busy'),
+                    dimension: 48,
+                    child: Center(
+                      child: SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                    ),
+                  )
+                : IconButton(
+                    key: const ValueKey('add'),
+                    tooltip: 'Add teammate',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Wf.lapisSoft,
+                      foregroundColor: Wf.lapis,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(Wf.radiusSm),
+                      ),
+                    ),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    onPressed: onAdd,
+                  ),
+          ),
+        ),
       ),
       keyboardType: TextInputType.number,
       inputFormatters: [

@@ -6,6 +6,7 @@ import '../../app.dart';
 import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../../widgets/game_card.dart';
 import '../../widgets/info_row.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_chip.dart';
@@ -28,20 +29,11 @@ class GameDetailsScreen extends ConsumerWidget {
 
     return WfTheme(
       child: Scaffold(
-        appBar: AppBar(
-          // chevron like the wireframes and the Game Page
-          leading: Navigator.canPop(context)
-              ? IconButton(
-                  icon: const Icon(Icons.chevron_left, size: 32),
-                  tooltip: 'Back',
-                  onPressed: () => Navigator.maybePop(context),
-                )
-              : null,
-          title: const Text('Game details'),
-        ),
+        appBar: AppBar(title: const Text('Game details')),
         body: switch (games) {
           AsyncData() when game == null => const EmptyState(
-            icon: Icons.search_off,
+            icon: Icons.search_off_rounded,
+            art: WfArtwork.search,
             message: 'This game is no longer available',
           ),
           AsyncData() => _Details(game: game!),
@@ -97,86 +89,107 @@ class _Details extends ConsumerWidget {
       _ => null,
     };
 
+    // lines up with the text next to the info row tiles
+    const rowDivider = Divider(height: 1, indent: 52);
+
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s3, Wf.s4, Wf.s6),
       children: [
+        // the same date tile as on the Home card, so it feels like the
+        // card opened up
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            GameDateBox(game: game, registered: registered, size: 64),
+            const SizedBox(width: Wf.s4),
             Expanded(
-              child: Text(
-                game.title,
-                style: text.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  StatusChip.forGame(game, registered: registered),
+                  const SizedBox(height: Wf.s2),
+                  Text(
+                    game.title,
+                    style: text.headlineSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
               ),
-            ),
-            const SizedBox(width: 12),
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: StatusChip.forGame(game, registered: registered),
             ),
           ],
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: Wf.s5),
         if (note != null) ...[
-          WfNote(note, icon: registered ? Icons.check : null),
-          const SizedBox(height: 16),
+          WfNote(note, icon: registered ? Icons.check_circle_rounded : null),
+          const SizedBox(height: Wf.s3),
         ],
         Card(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+            padding: const EdgeInsets.symmetric(
+              horizontal: Wf.s4,
+              vertical: Wf.s1,
+            ),
             child: Column(
               children: [
                 InfoRow(
-                  icon: Icons.calendar_today_outlined,
+                  icon: Icons.event_rounded,
                   label: 'Date and time',
                   value: _dateTime.format(game.startTime),
                 ),
+                rowDivider,
                 InfoRow(
-                  icon: Icons.place_outlined,
+                  icon: Icons.place_rounded,
                   label: 'Place',
                   value: game.place,
                 ),
+                rowDivider,
                 InfoRow(
-                  icon: Icons.groups_outlined,
+                  icon: Icons.groups_rounded,
                   label: '$count / ${game.teamLimit} teams registered',
                   value: registered ? _startsIn() : null,
                   // registered: "Starts in 5 days" instead of the bar
                   child: registered
                       ? null
-                      : ClipRRect(
-                          borderRadius: BorderRadius.circular(4),
-                          child: LinearProgressIndicator(
-                            value: game.teamLimit == 0
-                                ? 0
-                                : (count / game.teamLimit).clamp(0.0, 1.0),
-                            minHeight: 6,
-                          ),
+                      : _SpotsBar(
+                          value: game.teamLimit == 0
+                              ? 0
+                              : (count / game.teamLimit).clamp(0.0, 1.0),
                         ),
                 ),
-                if (showDeadline)
+                if (showDeadline) ...[
+                  rowDivider,
                   InfoRow(
-                    icon: Icons.schedule,
+                    icon: Icons.hourglass_bottom_rounded,
                     label: 'Registration closes',
                     value: _deadline.format(game.regDeadline),
                   ),
+                ],
               ],
             ),
           ),
         ),
         if (game.rules.isNotEmpty) ...[
           const WfSectionLabel('Rules'),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(game.rules, style: text.bodyLarge),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(Wf.s4),
+              child: Text(game.rules, style: text.bodyLarge),
+            ),
           ),
         ],
         const WfSectionLabel('Registered teams'),
         if (count == 0)
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 4),
-            child: Text('No teams yet. Be the first!'),
+          Container(
+            padding: const EdgeInsets.all(Wf.s4),
+            decoration: BoxDecoration(
+              color: Wf.fillLight,
+              borderRadius: BorderRadius.circular(Wf.radius),
+            ),
+            child: Text(
+              'No teams yet. Be the first!',
+              style: text.bodyMedium?.copyWith(color: Wf.muted),
+            ),
           )
         else
           Card(
@@ -184,13 +197,15 @@ class _Details extends ConsumerWidget {
             child: Column(
               children: [
                 for (final (i, id) in game.registeredTeamIds.indexed) ...[
-                  if (i > 0) const Divider(),
+                  if (i > 0)
+                    const Divider(height: 1, indent: Wf.s4, endIndent: Wf.s4),
                   ListTile(
-                    leading: Text(
-                      '${i + 1}',
-                      style: text.titleMedium?.copyWith(color: Wf.muted),
+                    leading: _Place(i + 1, mine: id == myTeam?.id),
+                    title: Text(
+                      names[id] ?? 'Unknown team',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    title: Text(names[id] ?? 'Unknown team'),
                     trailing: id == myTeam?.id
                         ? const WfBadge('Your team')
                         : null,
@@ -200,6 +215,55 @@ class _Details extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// Spots taken, growing in once when the page opens.
+class _SpotsBar extends StatelessWidget {
+  const _SpotsBar({required this.value});
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: value),
+        duration: Wf.motion(context, Wf.slow),
+        curve: Wf.curve,
+        builder: (_, v, _) => LinearProgressIndicator(value: v, minHeight: 6),
+      ),
+    );
+  }
+}
+
+/// Order number of a registered team in a small round tile, turquoise for
+/// your own team.
+class _Place extends StatelessWidget {
+  const _Place(this.number, {required this.mine});
+
+  final int number;
+  final bool mine;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 32,
+      height: 32,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: mine ? Wf.turquoiseSoft : Wf.fillLight,
+        shape: BoxShape.circle,
+      ),
+      child: Text(
+        '$number',
+        style: Theme.of(context).textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+          color: mine ? Wf.ink : Wf.muted,
+        ),
+      ),
     );
   }
 }
@@ -346,8 +410,12 @@ class _RegisterBarState extends ConsumerState<_RegisterBar> {
                 : WfButton(label, primary: true, onPressed: onPressed),
           ),
           if (hint != null) ...[
-            const SizedBox(height: 8),
-            Text(hint, style: text.bodySmall?.copyWith(color: Wf.muted)),
+            const SizedBox(height: Wf.s2),
+            Text(
+              hint,
+              textAlign: TextAlign.center,
+              style: text.bodySmall?.copyWith(color: Wf.muted),
+            ),
           ],
         ],
       ),

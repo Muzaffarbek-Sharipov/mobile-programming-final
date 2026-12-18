@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app.dart';
@@ -75,7 +76,8 @@ class GameControlScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('Game Control')),
         body: switch (games) {
           AsyncData() => const EmptyState(
-            icon: Icons.search_off,
+            icon: Icons.search_off_rounded,
+            art: WfArtwork.search,
             message: 'Game not found',
           ),
           AsyncError() => ErrorView(
@@ -132,7 +134,7 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
   }
 
   void _onTabChanged() {
-    // Title, actions and FAB depend on the selected tab.
+    // The End game action and the FAB depend on the selected tab.
     if (!_tabs.indexIsChanging) setState(() {});
   }
 
@@ -152,7 +154,6 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
       child: Builder(
         builder: (context) {
           final theme = Theme.of(context);
-          final text = theme.textTheme;
           final live = game.status == GameStatus.live;
           // The tabs keep their main buttons (Start, Undo, Next round) in a
           // bar at the bottom. SnackBars float above that bar instead of
@@ -160,48 +161,28 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
           return Theme(
             data: theme.copyWith(
               snackBarTheme: theme.snackBarTheme.copyWith(
-                insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+                insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
               ),
             ),
             child: Scaffold(
               appBar: AppBar(
                 titleSpacing: 0,
-                toolbarHeight: 64,
-                title: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      game.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.labelLarge?.copyWith(color: Wf.muted),
-                    ),
-                    // Shrinks instead of cutting "Registered teams" off next to
-                    // the status badge on narrow phones.
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(_tab.title),
-                    ),
-                  ],
-                ),
+                toolbarHeight: 68,
+                title: _Header(game: game),
                 actions: [
-                  if (live && _tab == GameControlTab.scoring) ...[
-                    const WfBadge('Live', dark: true),
+                  if (live && _tab == GameControlTab.scoring)
                     TextButton(
-                      style: TextButton.styleFrom(foregroundColor: Wf.ink),
+                      style: TextButton.styleFrom(
+                        foregroundColor: Wf.danger,
+                        minimumSize: const Size(48, 48),
+                        padding: const EdgeInsets.symmetric(horizontal: Wf.s3),
+                      ),
                       onPressed: () => showEndGameDialog(context, game),
                       child: const Text('End game'),
                     ),
-                  ] else
-                    switch (game.status) {
-                      GameStatus.upcoming => const WfBadge('Not started'),
-                      GameStatus.live => const WfBadge('Live', dark: true),
-                      GameStatus.finished => const WfBadge('Finished'),
-                    },
                   IconButton(
                     tooltip: 'Manage game',
-                    icon: const Icon(Icons.more_vert),
+                    icon: const Icon(Icons.more_vert_rounded),
                     onPressed: () => showManageGameSheet(
                       context,
                       game,
@@ -233,7 +214,7 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
               floatingActionButton: _tab == GameControlTab.questions
                   ? FloatingActionButton.extended(
                       onPressed: _addQuestion,
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(Icons.add_rounded),
                       label: const Text('Add question'),
                     )
                   : null,
@@ -241,6 +222,68 @@ class _GameControlBodyState extends ConsumerState<_GameControlBody>
           );
         },
       ),
+    );
+  }
+}
+
+/// App bar title: the game, then its status and where it is. A live game
+/// gets the gold LIVE badge and "Round 2 of 3".
+class _Header extends StatelessWidget {
+  const _Header({required this.game});
+
+  final Game game;
+
+  static final _when = DateFormat('d MMM · HH:mm');
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final apple = Wf.isApple(context);
+    final (badge, detail) = switch (game.status) {
+      GameStatus.upcoming => (
+        const WfBadge('Not started'),
+        _when.format(game.startTime),
+      ),
+      GameStatus.live => (
+        const WfBadge('Live'),
+        'Round ${game.currentRound.clamp(1, game.roundCount)} '
+            'of ${game.roundCount}',
+      ),
+      GameStatus.finished => (
+        const WfBadge('Finished'),
+        plural(game.roundCount, 'round'),
+      ),
+    };
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: apple
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
+      children: [
+        Text(
+          game.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: Wf.s1),
+        Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            badge,
+            const SizedBox(width: Wf.s2),
+            Flexible(
+              child: Text(
+                detail,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelLarge?.copyWith(color: Wf.muted),
+              ),
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

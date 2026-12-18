@@ -295,6 +295,8 @@ void main() {
       find.widgetWithText(TextFormField, 'Team name'),
       'Night Owls',
     );
+    await tester.ensureVisible(find.byType(FilledButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(FilledButton));
     await tester.pumpAndSettle();
 

@@ -6,7 +6,10 @@ import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../auth/contact_field.dart';
+import '../../widgets/state_views.dart';
 import '../dashboard/wireframe_style.dart';
+import '../team/initials_avatar.dart';
+import 'danger_button.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -20,11 +23,13 @@ class ProfileScreen extends ConsumerWidget {
         appBar: AppBar(title: const Text('Profile')),
         body: switch (auth) {
           AsyncData(value: final AppUser user) => _ProfileBody(user: user),
-          AsyncError() => const Center(
-            child: Text("Couldn't load your profile"),
+          AsyncError() => const EmptyState(
+            icon: Icons.cloud_off_rounded,
+            art: WfArtwork.offline,
+            message: "Couldn't load your profile",
           ),
           AsyncData() => const _SignedOut(),
-          _ => const Center(child: CircularProgressIndicator()),
+          _ => const Center(child: CircularProgressIndicator.adaptive()),
         },
       ),
     );
@@ -46,100 +51,144 @@ class _ProfileBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
     final team = ref.watch(myTeamProvider);
-    final initials = user.name
-        .split(' ')
-        .where((p) => p.isNotEmpty)
-        .take(2)
-        .map((p) => p[0])
-        .join()
-        .toUpperCase();
+    const divider = Divider(indent: Wf.s4 + 40 + Wf.s4, endIndent: Wf.s4);
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                CircleAvatar(
-                  radius: 28,
-                  backgroundColor: Wf.fill,
-                  foregroundColor: Wf.ink,
-                  child: Text(initials, style: text.titleMedium),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.name,
-                        style: text.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      WfBadge(
-                        user.isCoordinator ? 'Coordinator' : 'Student',
-                        dark: user.isCoordinator,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Card(
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('Student ID'),
-                subtitle: Text(user.studentId),
-              ),
-              ListTile(
-                leading: const Icon(Icons.school_outlined),
-                title: const Text('Faculty'),
-                subtitle: Text(user.faculty),
-              ),
-              ListTile(
-                leading: const Icon(Icons.alternate_email),
-                title: const Text('Contact'),
-                subtitle: Text(user.contact),
-                trailing: IconButton(
-                  tooltip: 'Edit contact',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () => showModalBottomSheet<void>(
-                    context: context,
-                    isScrollControlled: true,
-                    builder: (_) => WfTheme(
-                      child: _EditContactSheet(contact: user.contact),
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(Wf.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          WfReveal(
+            child: WfHero(
+              padding: const EdgeInsets.fromLTRB(Wf.s5, Wf.s6, Wf.s5, Wf.s6),
+              child: Column(
+                children: [
+                  // soft white halo around the avatar
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Wf.s1 + 2),
+                      child: InitialsAvatar(user.name, size: 72),
                     ),
                   ),
-                ),
+                  const SizedBox(height: Wf.s4),
+                  Text(
+                    user.name,
+                    textAlign: TextAlign.center,
+                    style: text.headlineSmall?.copyWith(color: Colors.white),
+                  ),
+                  const SizedBox(height: Wf.s2),
+                  WfBadge(
+                    user.isCoordinator ? 'Coordinator' : 'Student',
+                    // a white pill reads on the dark card for both roles
+                    onGrey: true,
+                  ),
+                ],
               ),
-              if (!user.isCoordinator)
-                ListTile(
-                  leading: const Icon(Icons.groups_outlined),
-                  title: const Text('Team'),
-                  subtitle: Text(team?.name ?? 'No team yet'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.pushNamed(context, AppRoutes.team),
-                ),
-            ],
+            ),
           ),
-        ),
-        const SizedBox(height: 32),
-        WfButton(
-          'Log out',
-          icon: Icons.logout,
-          onPressed: () => _logOut(context, ref),
-        ),
-      ],
+          const SizedBox(height: Wf.s5),
+          Card(
+            clipBehavior: Clip.antiAlias,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: Wf.s1),
+              child: Column(
+                children: [
+                  _InfoRow(
+                    icon: Icons.badge_rounded,
+                    label: 'Student ID',
+                    value: user.studentId,
+                  ),
+                  divider,
+                  _InfoRow(
+                    icon: Icons.school_rounded,
+                    label: 'Faculty',
+                    value: user.faculty,
+                  ),
+                  divider,
+                  _InfoRow(
+                    icon: ContactType.of(user.contact) == ContactType.phone
+                        ? Icons.phone_rounded
+                        : Icons.alternate_email_rounded,
+                    label: 'Contact',
+                    value: user.contact,
+                    trailing: IconButton(
+                      tooltip: 'Edit contact',
+                      color: Wf.muted,
+                      icon: const Icon(Icons.edit_rounded),
+                      onPressed: () => showModalBottomSheet<void>(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => WfTheme(
+                          child: _EditContactSheet(contact: user.contact),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!user.isCoordinator) ...[
+                    divider,
+                    _InfoRow(
+                      icon: Icons.groups_rounded,
+                      label: 'Team',
+                      value: team?.name ?? 'No team yet',
+                      trailing: const Padding(
+                        padding: EdgeInsets.only(right: Wf.s3),
+                        child: Icon(
+                          Icons.chevron_right_rounded,
+                          color: Wf.muted,
+                        ),
+                      ),
+                      onTap: () => Navigator.pushNamed(context, AppRoutes.team),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: Wf.s8),
+          DangerButton('Log out', onPressed: () => _logOut(context, ref)),
+          const SizedBox(height: Wf.s2),
+        ],
+      ),
+    );
+  }
+}
+
+/// Icon tile, a small grey label and the value under it.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.label,
+    required this.value,
+    this.trailing,
+    this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String value;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ListTile(
+      contentPadding: EdgeInsets.only(
+        left: Wf.s4,
+        right: trailing == null ? Wf.s4 : Wf.s1,
+      ),
+      minVerticalPadding: Wf.s3,
+      leading: WfIconTile(icon),
+      title: Text(label),
+      titleTextStyle: text.bodySmall?.copyWith(color: Wf.muted),
+      subtitle: Text(value),
+      subtitleTextStyle: text.titleMedium?.copyWith(color: Wf.ink),
+      trailing: trailing,
+      onTap: onTap,
     );
   }
 }
@@ -185,10 +234,10 @@ class _EditContactSheetState extends ConsumerState<_EditContactSheet> {
     return Padding(
       // keep the field above the keyboard
       padding: EdgeInsets.fromLTRB(
-        16,
+        Wf.s5,
         0,
-        16,
-        16 + MediaQuery.viewInsetsOf(context).bottom,
+        Wf.s5,
+        Wf.s5 + MediaQuery.viewInsetsOf(context).bottom,
       ),
       child: Form(
         key: _formKey,
@@ -197,7 +246,7 @@ class _EditContactSheetState extends ConsumerState<_EditContactSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text('Edit contact', style: Theme.of(context).textTheme.titleLarge),
-            const SizedBox(height: 16),
+            const SizedBox(height: Wf.s4),
             ContactField(
               controller: _contact,
               type: _type,
@@ -206,10 +255,13 @@ class _EditContactSheetState extends ConsumerState<_EditContactSheet> {
                 _contact.clear();
               }),
             ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: const Text('Save'),
+            const SizedBox(height: Wf.s5),
+            WfPressable(
+              enabled: !_busy,
+              child: FilledButton(
+                onPressed: _busy ? null : _save,
+                child: const Text('Save'),
+              ),
             ),
           ],
         ),
@@ -223,23 +275,20 @@ class _SignedOut extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text("You're not logged in"),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => Navigator.pushNamedAndRemoveUntil(
-                context,
-                AppRoutes.auth,
-                (_) => false,
-              ),
-              child: const Text('Log in'),
-            ),
-          ],
+    return EmptyState(
+      icon: Icons.person_rounded,
+      message: "You're not logged in",
+      action: WfPressable(
+        child: FilledButton(
+          onPressed: () => Navigator.pushNamedAndRemoveUntil(
+            context,
+            AppRoutes.auth,
+            (_) => false,
+          ),
+          style: FilledButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: Wf.s8),
+          ),
+          child: const Text('Log in'),
         ),
       ),
     );

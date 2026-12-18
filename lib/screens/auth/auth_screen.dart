@@ -98,15 +98,54 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   Widget build(BuildContext context) {
     return WfTheme(
       child: Scaffold(
-        body: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Builder(builder: _buildForm),
+        // page colour below; the blue header scrolls with the form
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              DecoratedBox(
+                decoration: const BoxDecoration(gradient: Wf.heroGradient),
+                child: Padding(
+                  // room for the sheet's rounded top to overlap
+                  padding: const EdgeInsets.only(bottom: 28),
+                  child: _Hero(signUp: _signUp),
+                ),
               ),
-            ),
+              // the form slides up over the blue header once, on open
+              TweenAnimationBuilder<double>(
+                tween: Tween(begin: 0, end: 1),
+                duration: Wf.motion(context, const Duration(milliseconds: 560)),
+                curve: Wf.curve,
+                builder: (_, t, child) => Opacity(
+                  opacity: t,
+                  child: Transform.translate(
+                    offset: Offset(0, (1 - t) * 48 - 28),
+                    child: child,
+                  ),
+                ),
+                child: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: Wf.page,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                  ),
+                  child: SafeArea(
+                    top: false,
+                    child: Align(
+                      alignment: Alignment.topCenter,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(24, 28, 24, 32),
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 420),
+                          child: Builder(builder: _buildForm),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -114,25 +153,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Widget _buildForm(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-
     return Form(
       key: _formKey,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Zakovat Club',
-            style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _signUp
-                ? 'Set up your profile once, use it for every game.'
-                : 'Log in with your student ID.',
-            style: text.bodyMedium?.copyWith(color: Wf.muted),
-          ),
-          const SizedBox(height: 24),
           SegmentedButton<_Mode>(
             showSelectedIcon: false,
             segments: const [
@@ -210,14 +235,81 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
             validator: Validators.password,
           ),
           const SizedBox(height: 24),
-          FilledButton(
-            onPressed: _busy ? null : _submit,
-            child: _busy
-                ? const SizedBox.square(
-                    dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Text(_signUp ? 'Create account' : 'Log in'),
+          WfPressable(
+            enabled: !_busy,
+            child: FilledButton(
+              onPressed: _busy ? null : _submit,
+              child: _busy
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(_signUp ? 'Create account' : 'Log in'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Hero extends StatelessWidget {
+  const _Hero({required this.signUp});
+
+  final bool signUp;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return ClipRect(
+      child: Stack(
+        children: [
+          // the tile pattern in the corner, as if seen up close
+          const Positioned(
+            right: -70,
+            top: -40,
+            child: WfPattern(size: 300, opacity: 0.1),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 28, 24, 36),
+              // same column as the form below, so they line up on wide screens
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: 420,
+                    minWidth: 420,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const WfLogo(size: 52),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Zakovat Club',
+                        style: text.headlineLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      AnimatedSwitcher(
+                        duration: Wf.motion(context, Wf.smooth),
+                        child: Text(
+                          signUp
+                              ? 'Set up your profile once, use it for every game.'
+                              : 'Log in with your student ID.',
+                          key: ValueKey(signUp),
+                          style: text.bodyLarge?.copyWith(
+                            color: const Color(0xFFC9D5F5),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ),
         ],
       ),
