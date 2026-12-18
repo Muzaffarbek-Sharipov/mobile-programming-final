@@ -8,6 +8,8 @@ Final project for Mobile Programming (Flutter), Team 9 "Asalbek".
 
 **Stack:** Flutter · Riverpod · in-memory mock data (Firebase is a stretch goal)
 
+**Docs:** [demo script](docs/DEMO.md) · [final report](docs/FINAL_REPORT.md) · [design system](docs/DESIGN.md) · [test plan](docs/TEST_PLAN.md) · [slides](docs/slides/ZakovatClub.pptx)
+
 ## Features
 
 ### Students
@@ -32,6 +34,17 @@ Final project for Mobile Programming (Flutter), Team 9 "Asalbek".
 | Game Control · Scoring | Pre-start checklist and Start game. While live: + / − per team in steps of 1 / 5 / 10, tap a score to type it, Undo, Next round, End game. |
 
 Rules the app enforces: only the captain registers, a game can't go over its team limit or past its deadline, one game is live at a time, scores never go below 0, and finished games are locked.
+
+## Screenshots
+
+| Log in | Home | Game Details | Team |
+|---|---|---|---|
+| <img src="docs/screenshots/1_login.png" width="200" alt="Log in"> | <img src="docs/screenshots/2_home.png" width="200" alt="Home"> | <img src="docs/screenshots/3_game_details.png" width="200" alt="Game Details"> | <img src="docs/screenshots/4_team.png" width="200" alt="Team"> |
+| **Game Page** | **Past Questions** | **Dashboard** | **Game Control** |
+| <img src="docs/screenshots/5_game_page.png" width="200" alt="Game Page"> | <img src="docs/screenshots/6_past_questions.png" width="200" alt="Past Questions"> | <img src="docs/screenshots/7b_dashboard_live.png" width="200" alt="Dashboard"> | <img src="docs/screenshots/8_game_control.png" width="200" alt="Game Control"> |
+
+More in [docs/screenshots](docs/screenshots). They are rendered from the app
+on a 390 × 844 phone by `flutter test screenshots --update-goldens`.
 
 ## How to run
 
@@ -101,7 +114,14 @@ test/
   e2e/                       end-to-end coordinator flow
 docs/
   PLAN.md               ownership, timeline, routes, data model, provider API
-  TEST_PLAN.md          manual test cases
+  DESIGN.md             design system: colours, type, spacing, motion, icons
+  TEST_PLAN.md          manual test cases and results
+  DEMO.md               step-by-step demo script with test logins
+  FINAL_REPORT.md       final report
+  screenshots/          README screenshots
+  slides/               final presentation
+assets/svg/             logo, tile pattern and illustrations
+screenshots/            renders docs/screenshots
 ```
 
 Screens only talk to providers, never to repositories directly (see [docs/PLAN.md](docs/PLAN.md) §6), so swapping the mock repositories for Firebase doesn't touch the screens.
