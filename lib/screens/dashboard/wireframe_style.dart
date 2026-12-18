@@ -126,6 +126,10 @@ abstract final class Wf {
           TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
         },
       ),
+      // Wireframes S3 / S5 / S6: a "<" chevron instead of the default arrow.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(Icons.chevron_left, size: 32),
+      ),
       appBarTheme: AppBarTheme(
         backgroundColor: page,
         foregroundColor: ink,

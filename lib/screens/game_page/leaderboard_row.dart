@@ -34,9 +34,16 @@ Widget _rankCell(Widget child) => SizedBox(
 
 /// Header above the leaderboard: "# TEAM R1 R2 … TOTAL" on a light strip.
 class LeaderboardHeader extends StatelessWidget {
-  const LeaderboardHeader({super.key, required this.roundCount});
+  const LeaderboardHeader({
+    super.key,
+    required this.roundCount,
+    this.totalLabel = 'TOTAL',
+  });
 
   final int roundCount;
+
+  /// Label of the last column; a round tab shows "POINTS".
+  final String totalLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -64,7 +71,12 @@ class LeaderboardHeader extends StatelessWidget {
             ),
           SizedBox(
             width: _Col.total,
-            child: Text('TOTAL', style: style, textAlign: TextAlign.end),
+            // "POINTS" is a touch wider than the column at some text sizes
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(totalLabel, style: style, textAlign: TextAlign.end),
+            ),
           ),
         ],
       ),

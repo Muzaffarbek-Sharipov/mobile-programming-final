@@ -1,43 +1,40 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../../providers/providers.dart';
 import '../../widgets/state_views.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// Past Questions (route `/past-questions`): questions and answers of
 /// finished games, for practice.
 ///
-/// Questions are grouped by game, then by round. Each question is a card:
-/// the question is always visible, the answer slides open after a tap.
+/// Questions are grouped by game (newest first), then by round. Each
+/// question is a card built on an [ExpansionTile]: the question is always
+/// visible, the answer slides open after a tap.
 ///
-/// Above the list: search, a game dropdown and a date range. Search and
-/// the game narrow the list; the date range only holds its state for now,
-/// the sample questions have no dates.
-///
-/// Uses hard-coded sample data for now; it is swapped for
-/// `questionsProvider` / `gamesProvider` later.
-class PastQuestionsScreen extends StatefulWidget {
+/// The questions come from `questionsProvider` and the game titles and
+/// dates from `gamesProvider`. Only finished games are shown. Above the
+/// list: search, a game dropdown and a date range; they combine, see
+/// [filterPastQuestions].
+class PastQuestionsScreen extends ConsumerStatefulWidget {
   const PastQuestionsScreen({super.key, this.gameId});
 
   /// Pre-filter from the Game Page: the game picked in the dropdown when
-  /// the screen opens.
+  /// the screen opens. Ignored if that game has no past questions.
   final String? gameId;
 
   @override
-  State<PastQuestionsScreen> createState() => _PastQuestionsScreenState();
+  ConsumerState<PastQuestionsScreen> createState() =>
+      _PastQuestionsScreenState();
 }
 
-class _PastQuestionsScreenState extends State<PastQuestionsScreen> {
+class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
   final _search = TextEditingController();
   String _query = '';
-  late String? _gameId = _sampleGameTitles.containsKey(widget.gameId)
-      ? widget.gameId
-      : null;
+  late String? _gameId = widget.gameId;
   DateTimeRange? _dates;
-
-  bool get _hasFilters =>
-      _query.isNotEmpty || _gameId != null || _dates != null;
 
   @override
   void dispose() {
@@ -66,77 +63,174 @@ class _PastQuestionsScreenState extends State<PastQuestionsScreen> {
     });
   }
 
-  bool _matches(Question q) {
-    if (_gameId != null && q.gameId != _gameId) return false;
-    if (_query.isEmpty) return true;
-    return q.text.toLowerCase().contains(_query.toLowerCase());
+  void _retry() {
+    ref.invalidate(gamesProvider);
+    ref.invalidate(questionsProvider);
   }
 
   @override
   Widget build(BuildContext context) {
-    final groups = groupByGameAndRound(
-      _sampleQuestions.where(_matches).toList(),
-    );
+    final questions = ref.watch(questionsProvider);
+    final games = ref.watch(gamesProvider);
+
+    final Widget body;
+    if (questions.hasError || games.hasError) {
+      body = ErrorView(
+        message: 'Could not load past questions',
+        onRetry: _retry,
+      );
+    } else if (questions.value case final qs? when games.value != null) {
+      body = _buildList(qs, games.value!);
+    } else {
+      body = const LoadingView();
+    }
+
     return WfTheme(
       child: Scaffold(
         appBar: AppBar(title: const Text('Past Questions')),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s2, Wf.s4, Wf.s6),
-          children: [
-            _SearchField(
-              controller: _search,
-              onChanged: (value) => setState(() => _query = value.trim()),
-            ),
-            const SizedBox(height: Wf.s3),
-            Wrap(
-              spacing: Wf.s2,
-              runSpacing: Wf.s2,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _GameFilter(
-                  value: _gameId,
-                  titles: _sampleGameTitles,
-                  onChanged: (id) => setState(() => _gameId = id),
-                ),
-                _DateFilter(range: _dates, onTap: _pickDates),
-                if (_hasFilters) _ClearFiltersButton(onPressed: _clearFilters),
-              ],
-            ),
-            const SizedBox(height: Wf.s2),
-            if (groups.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: Wf.s6),
-                child: _sampleQuestions.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.quiz_rounded,
-                        art: WfArtwork.questions,
-                        message: 'No past questions yet',
-                      )
-                    : const EmptyState(
-                        icon: Icons.search_rounded,
-                        art: WfArtwork.search,
-                        message: 'No questions match these filters',
-                      ),
-              ),
-            for (final game in groups) ...[
-              WfSectionLabel(_sampleGameTitles[game.gameId] ?? 'Game'),
-              for (final round in game.rounds) ...[
-                _RoundLabel(round.round),
-                for (final question in round.questions)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: Wf.s3),
-                    child: _QuestionCard(
-                      key: ValueKey(question.id),
-                      question: question,
-                    ),
-                  ),
-              ],
-            ],
-          ],
-        ),
+        body: body,
       ),
     );
   }
+
+  Widget _buildList(List<Question> questions, List<Game> games) {
+    final all = filterPastQuestions(questions, games);
+    if (all.isEmpty) {
+      return const EmptyState(
+        icon: Icons.quiz_rounded,
+        art: WfArtwork.questions,
+        message:
+            'No past questions yet.\n'
+            'They show up here after a game ends.',
+      );
+    }
+
+    // Games in the dropdown: finished games that have questions, newest
+    // first (the order of [all]).
+    final titles = <String, String>{
+      for (final q in all) q.gameId: _titleOf(games, q.gameId),
+    };
+    // A gameId from the Game Page that has no past questions (or is not
+    // loaded) picks nothing.
+    final gameId = titles.containsKey(_gameId) ? _gameId : null;
+    final hasFilters = _query.isNotEmpty || gameId != null || _dates != null;
+
+    final shown = filterPastQuestions(
+      all,
+      games,
+      query: _query,
+      gameId: gameId,
+      dates: _dates,
+    );
+    final groups = groupByGameAndRound(shown);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(Wf.s4, Wf.s2, Wf.s4, Wf.s6),
+      children: [
+        _SearchField(
+          controller: _search,
+          onChanged: (value) => setState(() => _query = value.trim()),
+        ),
+        const SizedBox(height: Wf.s3),
+        Wrap(
+          spacing: Wf.s2,
+          runSpacing: Wf.s2,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _GameFilter(
+              value: gameId,
+              titles: titles,
+              onChanged: (id) => setState(() => _gameId = id),
+            ),
+            _DateFilter(range: _dates, onTap: _pickDates),
+            if (hasFilters) _ClearFiltersButton(onPressed: _clearFilters),
+          ],
+        ),
+        const SizedBox(height: Wf.s2),
+        if (groups.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: Wf.s6),
+            child: EmptyState(
+              icon: Icons.search_rounded,
+              art: WfArtwork.search,
+              message: 'No questions match these filters',
+            ),
+          ),
+        for (final game in groups) ...[
+          WfSectionLabel(titles[game.gameId] ?? 'Game'),
+          for (final round in game.rounds) ...[
+            _RoundLabel(round.round),
+            for (final question in round.questions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: Wf.s3),
+                child: _QuestionCard(
+                  key: ValueKey(question.id),
+                  question: question,
+                ),
+              ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  static String _titleOf(List<Game> games, String gameId) {
+    for (final g in games) {
+      if (g.id == gameId) return g.title;
+    }
+    return 'Game';
+  }
+}
+
+/// Past questions that match every filter that is set, newest game first.
+///
+/// Only questions of finished games are kept. Then, each only when set:
+/// - [query]: the question or its answer contains it (case ignored),
+/// - [gameId]: the question is from that game,
+/// - [dates]: the game was played on a day inside the range (both ends
+///   included).
+///
+/// Inside a game the questions keep their order.
+List<Question> filterPastQuestions(
+  List<Question> questions,
+  List<Game> games, {
+  String query = '',
+  String? gameId,
+  DateTimeRange? dates,
+}) {
+  final finished = {
+    for (final g in games)
+      if (g.status == GameStatus.finished) g.id: g,
+  };
+  final needle = query.trim().toLowerCase();
+  final from = dates == null ? null : DateUtils.dateOnly(dates.start);
+  final to = dates == null ? null : DateUtils.dateOnly(dates.end);
+
+  bool matches(Question q) {
+    final game = finished[q.gameId];
+    if (game == null) return false;
+    if (gameId != null && q.gameId != gameId) return false;
+    if (from != null && to != null) {
+      final day = DateUtils.dateOnly(game.startTime);
+      if (day.isBefore(from) || day.isAfter(to)) return false;
+    }
+    if (needle.isNotEmpty &&
+        !q.text.toLowerCase().contains(needle) &&
+        !q.answer.toLowerCase().contains(needle)) {
+      return false;
+    }
+    return true;
+  }
+
+  final kept = questions.indexed.where((e) => matches(e.$2)).toList()
+    // Newest game first; the index keeps the sort stable.
+    ..sort((a, b) {
+      final byDate = finished[b.$2.gameId]!.startTime.compareTo(
+        finished[a.$2.gameId]!.startTime,
+      );
+      return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, q) in kept) q];
 }
 
 /// White "Search questions" field with a search icon.
@@ -359,8 +453,8 @@ class _RoundLabel extends StatelessWidget {
 }
 
 /// White card with the question. Closed, it shows a "Tap to reveal answer"
-/// bar; a tap anywhere on the card slides the answer open, with
-/// "Hide answer" under it.
+/// bar; a tap on the card slides the answer open, with "Hide answer" under
+/// it. The answer is only built while open.
 class _QuestionCard extends StatefulWidget {
   const _QuestionCard({super.key, required this.question});
 
@@ -371,57 +465,71 @@ class _QuestionCard extends StatefulWidget {
 }
 
 class _QuestionCardState extends State<_QuestionCard> {
+  final _controller = ExpansibleController();
   bool _revealed = false;
 
-  void _toggle() {
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _changed(bool open) {
     Wf.tick();
-    setState(() => _revealed = !_revealed);
+    setState(() => _revealed = open);
   }
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
+    final duration = Wf.motion(context, Wf.smooth);
     return Card(
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: _toggle,
-        child: Padding(
-          padding: const EdgeInsets.all(Wf.s4),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(widget.question.text, style: text.titleMedium),
-              const SizedBox(height: Wf.s3),
-              AnimatedSwitcher(
-                duration: Wf.motion(context, Wf.smooth),
-                switchInCurve: Wf.curve,
-                switchOutCurve: Wf.curve,
-                transitionBuilder: (child, animation) => FadeTransition(
-                  opacity: animation,
-                  child: SizeTransition(
-                    sizeFactor: animation,
-                    alignment: AlignmentDirectional.topStart,
-                    child: child,
-                  ),
-                ),
-                layoutBuilder: (current, previous) => Stack(
-                  alignment: AlignmentDirectional.topStart,
-                  children: [...previous, ?current],
-                ),
-                child: _revealed
-                    ? _Answer(
-                        key: const ValueKey('answer'),
-                        answer: widget.question.answer,
-                        onHide: _toggle,
-                      )
-                    : const _RevealBar(key: ValueKey('hint')),
-              ),
-            ],
-          ),
+      child: ExpansionTile(
+        controller: _controller,
+        onExpansionChanged: _changed,
+        expansionAnimationStyle: AnimationStyle(
+          duration: duration,
+          reverseDuration: duration,
+          curve: Wf.curve,
+          reverseCurve: Wf.curve,
         ),
+        minTileHeight: 0,
+        tilePadding: const EdgeInsets.all(Wf.s4),
+        childrenPadding: const EdgeInsets.fromLTRB(Wf.s4, 0, Wf.s4, Wf.s2),
+        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+        // The bar and "Hide answer" say what a tap does, no chevron.
+        showTrailingIcon: false,
+        title: Text(
+          widget.question.text,
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
+        // The bar folds away while the answer opens under it.
+        subtitle: AnimatedSwitcher(
+          duration: duration,
+          switchInCurve: Wf.curve,
+          switchOutCurve: Wf.curve,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: SizeTransition(
+              sizeFactor: animation,
+              alignment: AlignmentDirectional.topStart,
+              child: child,
+            ),
+          ),
+          layoutBuilder: (current, previous) => Stack(
+            alignment: AlignmentDirectional.topStart,
+            children: [...previous, ?current],
+          ),
+          child: _revealed
+              ? const SizedBox(key: ValueKey('open'), width: double.infinity)
+              : const _RevealBar(key: ValueKey('hint')),
+        ),
+        children: [_Answer(answer: widget.question.answer, onHide: _hide)],
       ),
     );
   }
+
+  void _hide() => _controller.collapse();
 }
 
 /// Light bar that says what a tap on the card does.
@@ -430,28 +538,32 @@ class _RevealBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      constraints: const BoxConstraints(minHeight: 44),
-      alignment: Alignment.center,
-      padding: const EdgeInsets.symmetric(horizontal: Wf.s3, vertical: Wf.s2),
-      decoration: BoxDecoration(
-        color: Wf.fillLight,
-        borderRadius: BorderRadius.circular(Wf.radiusSm),
-      ),
-      child: Text(
-        'Tap to reveal answer',
-        textAlign: TextAlign.center,
-        style: Theme.of(context).textTheme.labelLarge
-            ?.copyWith(color: Wf.lapis, fontWeight: FontWeight.w700),
+    return Padding(
+      padding: const EdgeInsets.only(top: Wf.s3),
+      child: Container(
+        width: double.infinity,
+        constraints: const BoxConstraints(minHeight: 44),
+        alignment: Alignment.center,
+        padding: const EdgeInsets.symmetric(horizontal: Wf.s3, vertical: Wf.s2),
+        decoration: BoxDecoration(
+          color: Wf.fillLight,
+          borderRadius: BorderRadius.circular(Wf.radiusSm),
+        ),
+        child: Text(
+          'Tap to reveal answer',
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.labelLarge
+              ?.copyWith(color: Wf.lapis, fontWeight: FontWeight.w700),
+        ),
       ),
     );
   }
 }
 
-/// The answer on a turquoise panel, then "Hide answer".
+/// The answer on a turquoise panel, then "Hide answer". A tap on the panel
+/// hides it too.
 class _Answer extends StatelessWidget {
-  const _Answer({super.key, required this.answer, required this.onHide});
+  const _Answer({required this.answer, required this.onHide});
 
   final String answer;
   final VoidCallback onHide;
@@ -459,33 +571,42 @@ class _Answer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
+    final radius = BorderRadius.circular(Wf.radiusSm);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.all(Wf.s4),
-          decoration: BoxDecoration(
-            color: Wf.turquoiseSoft,
-            borderRadius: BorderRadius.circular(Wf.radiusSm),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'ANSWER',
-                style: text.labelMedium?.copyWith(
-                  color: Wf.muted,
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: 0.5,
+        Material(
+          color: Wf.turquoiseSoft,
+          borderRadius: radius,
+          child: InkWell(
+            onTap: onHide,
+            borderRadius: radius,
+            child: Padding(
+              padding: const EdgeInsets.all(Wf.s4),
+              child: SizedBox(
+                width: double.infinity,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'ANSWER',
+                      style: text.labelMedium?.copyWith(
+                        color: Wf.muted,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    const SizedBox(height: Wf.s1),
+                    Text(
+                      answer,
+                      style: text.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              const SizedBox(height: Wf.s1),
-              Text(
-                answer,
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ],
+            ),
           ),
         ),
         const SizedBox(height: Wf.s1),
@@ -502,64 +623,3 @@ class _Answer extends StatelessWidget {
     );
   }
 }
-
-// Hard-coded for now. Ids and titles match the seed games, so a gameId
-// from the Game Page picks the right one.
-const _sampleGameTitles = {
-  'g4': 'Weekly Zakovat #6',
-  'g5': 'Weekly Zakovat #5',
-};
-
-const _sampleQuestions = [
-  Question(
-    id: 'q1',
-    gameId: 'g4',
-    round: 1,
-    text: 'Who wrote "Boburnoma"?',
-    answer: 'Zahiriddin Muhammad Babur',
-  ),
-  Question(
-    id: 'q2',
-    gameId: 'g4',
-    round: 1,
-    text: 'What is the largest ocean on Earth?',
-    answer: 'The Pacific Ocean',
-  ),
-  Question(
-    id: 'q3',
-    gameId: 'g4',
-    round: 2,
-    text: 'Which scholar from Khorezm gave his name to the word "algorithm"?',
-    answer: 'Al-Khwarizmi',
-  ),
-  Question(
-    id: 'q4',
-    gameId: 'g4',
-    round: 2,
-    text: 'How many bones are there in an adult human body?',
-    answer: '206',
-  ),
-  Question(
-    id: 'q5',
-    gameId: 'g5',
-    round: 1,
-    text:
-        'Which ruler and astronomer built an observatory in Samarkand '
-        'in the 15th century?',
-    answer: 'Ulugh Beg',
-  ),
-  Question(
-    id: 'q6',
-    gameId: 'g5',
-    round: 1,
-    text: 'What is the chemical symbol for gold?',
-    answer: 'Au',
-  ),
-  Question(
-    id: 'q7',
-    gameId: 'g5',
-    round: 2,
-    text: 'In which year did Uzbekistan become independent?',
-    answer: '1991',
-  ),
-];
