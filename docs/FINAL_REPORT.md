@@ -95,10 +95,13 @@ It follows Material 3 on Android and Apple's conventions on iOS
   - widget tests for every screen, including 320 px and large-text layouts;
   - two end-to-end flows on the real app: a new student from sign-up to
     the leaderboard, and a coordinator running a whole game.
-- **Manual:** the 66 cases in [TEST_PLAN.md](TEST_PLAN.md): 60 pass, 1 fails
-  (no rank-change arrow, #98) and 5 are blocked. Results in its
-  log. Cases that need two phones or a real backend are marked blocked
-  because the app runs on local demo data.
+- **Manual:** the 67 cases in [TEST_PLAN.md](TEST_PLAN.md), run on the web
+  build and again with the release APK on a real phone (Redmi Note 14S,
+  Android 16): 60 pass, 2 fail and 5 are blocked. The fails are the missing
+  rank-change arrow (#98) and the phone's Back button on the login screen
+  opening a "Page not found" screen (#100). Results in its log. Cases that
+  need two phones or a real backend are marked blocked because the app runs
+  on local demo data.
 - **Bugs found and fixed through testing,** for example: a team deleted by
   its last player left "Unknown team" in past results, and layouts that
   overflowed on small phones or with large text.
