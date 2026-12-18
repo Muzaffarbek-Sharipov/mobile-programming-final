@@ -76,12 +76,12 @@ Material 3 and Apple's HIG ask). Weight does the work:
 ## Platform
 
 - Android: Material 3, fade-forward page transitions, left-aligned app bar
-  titles, `←` back arrow.
-- iOS / macOS: Cupertino swipe-back transition, centred titles, `‹`
-  chevron, `Switch.adaptive` / `CircularProgressIndicator.adaptive` where
-  a switch or spinner is used.
-- Don't build a custom `leading:` back button. The platform default is
-  right on both.
+  titles.
+- iOS / macOS: Cupertino swipe-back transition, centred titles,
+  `Switch.adaptive` / `CircularProgressIndicator.adaptive` where a switch
+  or spinner is used.
+- Back button: the wireframes' `‹` chevron on every screen and platform
+  (#82), set once in `Wf.theme`. Don't build a custom `leading:`.
 
 ## Icons
 
