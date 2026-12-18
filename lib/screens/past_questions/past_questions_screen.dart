@@ -1,7 +1,10 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/models.dart';
+import '../../providers/providers.dart';
+import '../../widgets/state_views.dart';
 import '../dashboard/wireframe_style.dart';
 
 /// Past Questions (route `/past-questions`): questions and answers of
@@ -9,35 +12,31 @@ import '../dashboard/wireframe_style.dart';
 ///
 /// Laid out after the wireframe "S6 · Past questions", with the same
 /// greyscale monospace look as the other screens ([WfTheme]). Questions are
-/// grouped by game, then by round. Each question is an [ExpansionTile]: the
-/// question is always visible, the answer only after a tap.
+/// grouped by game (newest first), then by round. Each question is an
+/// [ExpansionTile]: the question is always visible, the answer only after a
+/// tap.
 ///
-/// Above the list: search, a game dropdown and a date range. The filters
-/// only hold their state for now, the list does not use them yet.
-///
-/// Uses hard-coded sample data for now; it is swapped for
-/// `questionsProvider` / `gamesProvider` later.
-class PastQuestionsScreen extends StatefulWidget {
+/// The questions come from `questionsProvider` and the game titles and
+/// dates from `gamesProvider`. Only finished games are shown. Above the
+/// list: search, a game dropdown and a date range; they combine, see
+/// [filterPastQuestions].
+class PastQuestionsScreen extends ConsumerStatefulWidget {
   const PastQuestionsScreen({super.key, this.gameId});
 
   /// Pre-filter from the Game Page: the game picked in the dropdown when
-  /// the screen opens.
+  /// the screen opens. Ignored if that game has no past questions.
   final String? gameId;
 
   @override
-  State<PastQuestionsScreen> createState() => _PastQuestionsScreenState();
+  ConsumerState<PastQuestionsScreen> createState() =>
+      _PastQuestionsScreenState();
 }
 
-class _PastQuestionsScreenState extends State<PastQuestionsScreen> {
+class _PastQuestionsScreenState extends ConsumerState<PastQuestionsScreen> {
   final _search = TextEditingController();
   String _query = '';
-  late String? _gameId = _sampleGameTitles.containsKey(widget.gameId)
-      ? widget.gameId
-      : null;
+  late String? _gameId = widget.gameId;
   DateTimeRange? _dates;
-
-  bool get _hasFilters =>
-      _query.isNotEmpty || _gameId != null || _dates != null;
 
   @override
   void dispose() {
@@ -66,9 +65,28 @@ class _PastQuestionsScreenState extends State<PastQuestionsScreen> {
     });
   }
 
+  void _retry() {
+    ref.invalidate(gamesProvider);
+    ref.invalidate(questionsProvider);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final groups = groupByGameAndRound(_sampleQuestions);
+    final questions = ref.watch(questionsProvider);
+    final games = ref.watch(gamesProvider);
+
+    final Widget body;
+    if (questions.hasError || games.hasError) {
+      body = ErrorView(
+        message: 'Could not load past questions',
+        onRetry: _retry,
+      );
+    } else if (questions.value case final qs? when games.value != null) {
+      body = _buildList(qs, games.value!);
+    } else {
+      body = const LoadingView();
+    }
+
     return WfTheme(
       child: Scaffold(
         appBar: AppBar(
@@ -78,45 +96,161 @@ class _PastQuestionsScreenState extends State<PastQuestionsScreen> {
             child: Divider(height: 1),
           ),
         ),
-        body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+        body: body,
+      ),
+    );
+  }
+
+  Widget _buildList(List<Question> questions, List<Game> games) {
+    final all = filterPastQuestions(questions, games);
+    if (all.isEmpty) {
+      return const EmptyState(
+        icon: Icons.menu_book_outlined,
+        message:
+            'No past questions yet.\n'
+            'They show up here after a game ends.',
+      );
+    }
+
+    // Games in the dropdown: finished games that have questions, newest
+    // first (the order of [all]).
+    final titles = <String, String>{
+      for (final q in all) q.gameId: _titleOf(games, q.gameId),
+    };
+    // A gameId from the Game Page that has no past questions (or is not
+    // loaded) picks nothing.
+    final gameId = titles.containsKey(_gameId) ? _gameId : null;
+    final hasFilters = _query.isNotEmpty || gameId != null || _dates != null;
+
+    final shown = filterPastQuestions(
+      all,
+      games,
+      query: _query,
+      gameId: gameId,
+      dates: _dates,
+    );
+    final groups = groupByGameAndRound(shown);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+      children: [
+        _SearchField(
+          controller: _search,
+          onChanged: (value) => setState(() => _query = value.trim()),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            _SearchField(
-              controller: _search,
-              onChanged: (value) => setState(() => _query = value.trim()),
+            _GameFilter(
+              value: gameId,
+              titles: titles,
+              onChanged: (id) => setState(() => _gameId = id),
             ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                _GameFilter(
-                  value: _gameId,
-                  titles: _sampleGameTitles,
-                  onChanged: (id) => setState(() => _gameId = id),
-                ),
-                _DateFilter(range: _dates, onTap: _pickDates),
-                if (_hasFilters) _ClearFiltersButton(onPressed: _clearFilters),
-              ],
-            ),
-            const SizedBox(height: 8),
-            for (final game in groups) ...[
-              WfSectionLabel(_sampleGameTitles[game.gameId] ?? 'Game'),
-              for (final round in game.rounds) ...[
-                _RoundLabel(round.round),
-                for (final question in round.questions)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _QuestionCard(
-                      key: ValueKey(question.id),
-                      question: question,
-                    ),
-                  ),
-              ],
-            ],
+            _DateFilter(range: _dates, onTap: _pickDates),
+            if (hasFilters) _ClearFiltersButton(onPressed: _clearFilters),
           ],
         ),
+        const SizedBox(height: 8),
+        if (groups.isEmpty) const _NoMatches(),
+        for (final game in groups) ...[
+          WfSectionLabel(titles[game.gameId] ?? 'Game'),
+          for (final round in game.rounds) ...[
+            _RoundLabel(round.round),
+            for (final question in round.questions)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: _QuestionCard(
+                  key: ValueKey(question.id),
+                  question: question,
+                ),
+              ),
+          ],
+        ],
+      ],
+    );
+  }
+
+  static String _titleOf(List<Game> games, String gameId) {
+    for (final g in games) {
+      if (g.id == gameId) return g.title;
+    }
+    return 'Game';
+  }
+}
+
+/// Past questions that match every filter that is set, newest game first.
+///
+/// Only questions of finished games are kept. Then, each only when set:
+/// - [query]: the question or its answer contains it (case ignored),
+/// - [gameId]: the question is from that game,
+/// - [dates]: the game was played on a day inside the range (both ends
+///   included).
+///
+/// Inside a game the questions keep their order.
+List<Question> filterPastQuestions(
+  List<Question> questions,
+  List<Game> games, {
+  String query = '',
+  String? gameId,
+  DateTimeRange? dates,
+}) {
+  final finished = {
+    for (final g in games)
+      if (g.status == GameStatus.finished) g.id: g,
+  };
+  final needle = query.trim().toLowerCase();
+  final from = dates == null ? null : DateUtils.dateOnly(dates.start);
+  final to = dates == null ? null : DateUtils.dateOnly(dates.end);
+
+  bool matches(Question q) {
+    final game = finished[q.gameId];
+    if (game == null) return false;
+    if (gameId != null && q.gameId != gameId) return false;
+    if (from != null && to != null) {
+      final day = DateUtils.dateOnly(game.startTime);
+      if (day.isBefore(from) || day.isAfter(to)) return false;
+    }
+    if (needle.isNotEmpty &&
+        !q.text.toLowerCase().contains(needle) &&
+        !q.answer.toLowerCase().contains(needle)) {
+      return false;
+    }
+    return true;
+  }
+
+  final kept = questions.indexed.where((e) => matches(e.$2)).toList()
+    // Newest game first; the index keeps the sort stable.
+    ..sort((a, b) {
+      final byDate = finished[b.$2.gameId]!.startTime.compareTo(
+        finished[a.$2.gameId]!.startTime,
+      );
+      return byDate != 0 ? byDate : a.$1.compareTo(b.$1);
+    });
+  return [for (final (_, q) in kept) q];
+}
+
+/// Shown under the filters when no question matches them.
+class _NoMatches extends StatelessWidget {
+  const _NoMatches();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 48),
+      child: Column(
+        children: [
+          const Icon(Icons.search_off, size: 56, color: Wf.muted),
+          const SizedBox(height: 16),
+          Text(
+            'No questions match these filters',
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: Wf.muted),
+          ),
+        ],
       ),
     );
   }
@@ -444,64 +578,3 @@ class _QuestionCardState extends State<_QuestionCard> {
     );
   }
 }
-
-// Hard-coded for now. Ids and titles match the seed games, so a gameId
-// from the Game Page picks the right one.
-const _sampleGameTitles = {
-  'g4': 'Weekly Zakovat #6',
-  'g5': 'Weekly Zakovat #5',
-};
-
-const _sampleQuestions = [
-  Question(
-    id: 'q1',
-    gameId: 'g4',
-    round: 1,
-    text: 'Who wrote "Boburnoma"?',
-    answer: 'Zahiriddin Muhammad Babur',
-  ),
-  Question(
-    id: 'q2',
-    gameId: 'g4',
-    round: 1,
-    text: 'What is the largest ocean on Earth?',
-    answer: 'The Pacific Ocean',
-  ),
-  Question(
-    id: 'q3',
-    gameId: 'g4',
-    round: 2,
-    text: 'Which scholar from Khorezm gave his name to the word "algorithm"?',
-    answer: 'Al-Khwarizmi',
-  ),
-  Question(
-    id: 'q4',
-    gameId: 'g4',
-    round: 2,
-    text: 'How many bones are there in an adult human body?',
-    answer: '206',
-  ),
-  Question(
-    id: 'q5',
-    gameId: 'g5',
-    round: 1,
-    text:
-        'Which ruler and astronomer built an observatory in Samarkand '
-        'in the 15th century?',
-    answer: 'Ulugh Beg',
-  ),
-  Question(
-    id: 'q6',
-    gameId: 'g5',
-    round: 1,
-    text: 'What is the chemical symbol for gold?',
-    answer: 'Au',
-  ),
-  Question(
-    id: 'q7',
-    gameId: 'g5',
-    round: 2,
-    text: 'In which year did Uzbekistan become independent?',
-    answer: '1991',
-  ),
-];
