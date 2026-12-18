@@ -131,6 +131,10 @@ abstract final class Wf {
         linearTrackColor: fill,
       ),
       dividerTheme: const DividerThemeData(color: fillLight, space: 1),
+      // Wireframes S3 / S5 / S6: a "<" chevron instead of the default arrow.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (_) => const Icon(Icons.chevron_left, size: 32),
+      ),
     );
   }
 }
