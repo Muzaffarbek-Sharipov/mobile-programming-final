@@ -453,6 +453,8 @@ class _LiveLeaderboard extends StatelessWidget {
       leaderboard: leaderboard,
       roundCount: roundCount,
       myTeamId: myTeamId,
+      // ▲ / ▼ since the previous round, live games only
+      rankChanges: tabs ? rankChanges(leaderboard, currentRound) : const {},
     );
     if (!tabs) return overall;
     return TabBarView(
@@ -480,12 +482,16 @@ class _Board extends StatelessWidget {
     required this.roundCount,
     required this.myTeamId,
     this.totalLabel = 'TOTAL',
+    this.rankChanges = const {},
   });
 
   final List<LeaderboardEntry> leaderboard;
   final int roundCount;
   final String? myTeamId;
   final String totalLabel;
+
+  /// Places moved since the previous round, by team id (see [rankChanges]).
+  final Map<String, int> rankChanges;
 
   @override
   Widget build(BuildContext context) {
@@ -511,6 +517,7 @@ class _Board extends StatelessWidget {
                   entry: entry,
                   roundCount: roundCount,
                   isMine: entry.teamId == myTeamId,
+                  rankChange: rankChanges[entry.teamId],
                 );
               },
             ),

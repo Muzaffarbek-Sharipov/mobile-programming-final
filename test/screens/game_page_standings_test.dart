@@ -102,4 +102,29 @@ void main() {
       expect(myStanding(board, null), isNull);
     });
   });
+
+  group('rankChanges', () {
+    // Round 1 totals: a 6, b 4, c 5, d 4  →  places a 1, c 2, b 3, d 3.
+    // Now (round 2):  b 10, a 9, c 7, d 4 → places b 1, a 2, c 3, d 4.
+    final board = [
+      _entry('b', 10, 1, [4, 6]),
+      _entry('a', 9, 2, [6, 3]),
+      _entry('c', 7, 3, [5, 2]),
+      _entry('d', 4, 4, [4]),
+    ];
+
+    test('places moved since the previous round', () {
+      expect(rankChanges(board, 2), {'b': 2, 'a': -1, 'c': -1, 'd': -1});
+    });
+
+    test('nothing to compare with in round 1', () {
+      expect(rankChanges(board, 1), isEmpty);
+      expect(rankChanges(board, 0), isEmpty);
+    });
+
+    test('only rounds before the current one count', () {
+      // In round 3 the "before" totals are rounds 1 + 2 = the totals now.
+      expect(rankChanges(board, 3).values.every((c) => c == 0), isTrue);
+    });
+  });
 }

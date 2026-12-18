@@ -80,7 +80,7 @@ Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (studen
 
 | ID | Steps | Expected result | Status |
 |---|---|---|---|
-| ST-23 | As S1 open the live game Team A plays in. | Header with title, LIVE chip, "Round 3 of 6"; rows show rank, rank change, team name, per-round scores, total. | Fail (#98): no rank-change arrow; rest passes |
+| ST-23 | As S1 open the live game Team A plays in. | Header with title, LIVE chip, "Round 3 of 6"; rows show rank, rank change, team name, per-round scores, total. | Pass (rank change ▲/▼ since the previous round, #98) |
 | ST-24 | Find Team A on the leaderboard. | Own team row is highlighted. | Pass |
 | ST-25 | **2 devices.** Keep ST-23 open; C1 taps + for Team A on another phone. | Score, total and order update within a few seconds without refreshing; rank change is shown. | Blocked (needs 2 devices; on one device the board re-sorts instantly) |
 | ST-26 | Two teams have the same total. | Ranking is stable and correct (ties by team name). | Pass |
@@ -198,3 +198,4 @@ Owner: Farrux Buriyev (QA). Runs: **Test pass #1** on the Firebase build (studen
 |---|---|---|---|---|---|---|
 | Dec 18 | main + redesign (web build, mock data) and `flutter test` (242) | Muzaffarbek, for Farrux | 60 | 1 | 5 | Automated tests cover most cases; ST-08, EC-04, EC-15 checked by hand. Still to do: the same pass on the v1.0.0 APK on a phone (#94). |
 | Dec 18 | release APK on a Redmi Note 14S (Android 16, mock data): all cases on `31b3e44`, then the main flows again on `effa616` after the redesign | Farrux (phone over USB) | 60 | 2 | 5 | Same results as the web pass. New: EC-17 Back on the login screen opens "Page not found" (#100); ST-15 invite card says "1 members" (#101). The Telegram error under Sign up was cut off on the first build, the redesign fixed it. Blocked: ST-10, ST-25, CO-07, EC-02, EC-16 (2 phones or a real backend). EC-15: no way to type a route on the phone; actions are refused in the providers. |
+| Dec 18 | release APK with the #98 fix on the same phone | Farrux (phone over USB) | 61 | 1 | 5 | ST-23 re-tested: ▲1 / ▼1 under the place on the live leaderboard. Still failing: EC-17 (#100). |
