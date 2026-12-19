@@ -377,7 +377,8 @@ class _RegisterBarState extends ConsumerState<_RegisterBar> {
         () => Navigator.pushNamed(context, AppRoutes.game, arguments: game.id),
         null,
       ),
-      _ when registered => ('Registered ✓', null, null),
+      // a check icon, not "✓" in the text: the app font has no ✓ glyph
+      _ when registered => ('Registered', null, null),
       _ when game.isFull => ('Full', null, null),
       _ when !game.isRegistrationOpen => ('Registration closed', null, null),
       _ when me == null => ('Register', null, 'Log in to register.'),
@@ -407,7 +408,14 @@ class _RegisterBarState extends ConsumerState<_RegisterBar> {
             width: double.infinity,
             child: _busy
                 ? const WfButton('Registering…', onPressed: null)
-                : WfButton(label, primary: true, onPressed: onPressed),
+                : WfButton(
+                    label,
+                    primary: true,
+                    onPressed: onPressed,
+                    icon: registered && game.status == GameStatus.upcoming
+                        ? Icons.check_circle
+                        : null,
+                  ),
           ),
           if (hint != null) ...[
             const SizedBox(height: Wf.s2),

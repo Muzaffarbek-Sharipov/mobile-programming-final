@@ -121,7 +121,7 @@ void main() {
 
     expect(find.text('You are in! Yangi Avlod is registered.'), findsOneWidget);
     expect(find.text('4 / 12 teams registered'), findsOneWidget);
-    expect(find.text('Registered ✓'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registered'), findsOneWidget);
     final g1 = store.games['g1']!;
     expect(g1.registeredTeamIds, hasLength(4));
 
@@ -174,7 +174,7 @@ void main() {
     // a member sees the game as registered, not a Register button
     await back(tester);
     await tap(tester, find.text('Weekly Zakovat #7'));
-    expect(find.text('Registered ✓'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registered'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -234,7 +234,7 @@ void main() {
       find.widgetWithText(FilledButton, 'Confirm registration'),
     );
 
-    expect(find.text('Registered ✓'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registered'), findsOneWidget);
   });
 
   testWidgets('full and finished games', (tester) async {
