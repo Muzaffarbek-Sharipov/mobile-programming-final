@@ -8,6 +8,8 @@ Final project for Mobile Programming (Flutter), Team 9 "Asalbek".
 
 **Stack:** Flutter · Riverpod · in-memory mock data (Firebase is a stretch goal)
 
+**Demo video (4 min):** [watch on Google Drive](https://drive.google.com/file/d/19r3Vo9HsFnVo457MjVgVRRpp1Z5DUSHH/view?usp=sharing): a new student builds a team, a captain follows the live game and practises past questions, a coordinator publishes a game, scores it and ends it. Recorded on the iPhone 16 Pro simulator, played at 1.5× speed, following the [demo script](docs/DEMO.md).
+
 **Docs:** [demo script](docs/DEMO.md) · [final report](docs/FINAL_REPORT.md) · [design system](docs/DESIGN.md) · [test plan](docs/TEST_PLAN.md) · [slides](docs/slides/ZakovatClub.pptx)
 
 ## Features
