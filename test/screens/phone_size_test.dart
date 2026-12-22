@@ -74,7 +74,7 @@ void main() {
       const GameDetailsScreen(gameId: 'g2'),
       studentId: '240101',
     );
-    expect(find.text('Registered ✓'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registered'), findsOneWidget);
     await scrollToEnd(tester);
   });
 }

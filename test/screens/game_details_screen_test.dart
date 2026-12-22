@@ -71,7 +71,7 @@ void main() {
 
     expect(find.text('You are in! NUU Owls is registered.'), findsOneWidget);
     expect(find.text('REGISTERED'), findsOneWidget);
-    expect(find.text('Registered ✓'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, 'Registered'), findsOneWidget);
     final g1 = container
         .read(gamesProvider)
         .value!
