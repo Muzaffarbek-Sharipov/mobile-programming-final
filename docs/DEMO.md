@@ -6,7 +6,7 @@ it is opened.
 
 ## Before you start
 
-- Install `zakovat-club-v1.0.0.apk` from
+- Install `zakovat-club-v1.0.1.apk` from
   [Releases](https://github.com/Muzaffarbek-Sharipov/mobile-programming-final/releases)
   (or `flutter run` from the repo).
 - Close and reopen the app right before the demo so the data is fresh.

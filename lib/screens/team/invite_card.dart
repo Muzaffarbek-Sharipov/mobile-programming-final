@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/data.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
+import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 import 'initials_avatar.dart';
 
@@ -65,7 +66,7 @@ class _InviteCardState extends ConsumerState<InviteCard> {
     final team = widget.team;
     final users = ref.watch(teamMembersProvider(team.id)).value;
     final captain = users?[team.captainId]?.name;
-    final members = '${team.memberIds.length} members';
+    final members = plural(team.memberIds.length, 'member');
 
     return Card(
       // a blue edge so the invite stands out from the plain form below

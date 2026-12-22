@@ -38,8 +38,8 @@ Each tester started from the login screen with a demo account (password
 
 | # | Finding | Severity | Issue | Status |
 |---|---|---|---|---|
-| 1 | The phone's Back button on the login screen opens "Page not found" instead of closing the app. | Medium | #100 | Open |
-| 2 | The invite card says "1 members". | Low | #101 | Open |
+| 1 | The phone's Back button on the login screen opens "Page not found" instead of closing the app. | Medium | #100 | Fixed in v1.0.1 |
+| 2 | The invite card says "1 members". | Low | #101 | Fixed in v1.0.1 |
 | 3 | The Telegram error under Sign up was cut off. | Low | none | Fixed by the redesign |
 
 Findings 1 and 2 already have issues with the screen owner's label, as the

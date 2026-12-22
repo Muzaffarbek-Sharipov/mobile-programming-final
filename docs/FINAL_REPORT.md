@@ -4,7 +4,7 @@ Mobile Programming (Flutter) final project · Team 9 "Asalbek" · New
 Uzbekistan University · December 2026
 
 Repository: <https://github.com/Muzaffarbek-Sharipov/mobile-programming-final>
-· Release: [`v1.0.0`](https://github.com/Muzaffarbek-Sharipov/mobile-programming-final/releases/tag/v1.0.0)
+· Release: [`v1.0.1`](https://github.com/Muzaffarbek-Sharipov/mobile-programming-final/releases/tag/v1.0.1)
 
 ## 1. The problem
 
@@ -88,7 +88,7 @@ It follows Material 3 on Android and Apple's conventions on iOS
 
 ## 4. Testing
 
-- **Automated:** 242 tests (`flutter test`), run by GitHub Actions on
+- **Automated:** 250 tests (`flutter test`), run by GitHub Actions on
   every pull request; nothing merges while they fail.
   - unit tests for models, mock repositories and every provider rule
     (full games, deadlines, captain-only registration, undo, leaving teams);
@@ -97,12 +97,13 @@ It follows Material 3 on Android and Apple's conventions on iOS
     the leaderboard, and a coordinator running a whole game.
 - **Manual:** the 67 cases in [TEST_PLAN.md](TEST_PLAN.md), run on the web
   build and again with the release APK on a real phone (Redmi Note 14S,
-  Android 16): 61 pass, 1 fails and 5 are blocked. The fail is the phone's
-  Back button on the login screen opening a "Page not found" screen (#100);
-  the missing rank-change arrow (#98) was found and fixed. Results in its
-  log. Cases that
-  need two phones or a real backend are marked blocked because the app runs
-  on local demo data.
+  Android 16): 62 pass and 5 are blocked. Two failures were found this way
+  and fixed: the missing rank-change arrow (#98) and the phone's Back button
+  on the login screen opening "Page not found" (#100, fixed in v1.0.1 and
+  covered by an automated test). Results are in its log. The blocked cases
+  need two phones or a real backend; the app runs on local demo data.
+- **Usability:** three team members did the main tasks on the phone, see
+  [USABILITY.md](USABILITY.md).
 - **Bugs found and fixed through testing,** for example: a team deleted by
   its last player left "Unknown team" in past results, and layouts that
   overflowed on small phones or with large text.
@@ -114,8 +115,8 @@ It follows Material 3 on Android and Apple's conventions on iOS
 - A GitHub Action opened one issue per member every morning from a plan
   file; each day ended with a pull request reviewed by the next person in a
   fixed rotation.
-- About 40 pull requests merged and over 50 issues closed between
-  7 and 18 December.
+- Over 45 pull requests merged and over 60 issues closed between
+  7 and 22 December.
 
 ## 6. Who did what
 
