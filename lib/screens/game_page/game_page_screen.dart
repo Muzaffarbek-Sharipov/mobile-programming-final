@@ -7,6 +7,7 @@ import '../../app.dart';
 import '../../models/models.dart';
 import '../../providers/providers.dart';
 import '../../widgets/state_views.dart';
+import '../dashboard/coordinator_data.dart';
 import '../dashboard/wireframe_style.dart';
 import 'final_results.dart';
 import 'leaderboard_row.dart';
@@ -176,7 +177,8 @@ class _GameHero extends StatelessWidget {
   bool get _live => game.status == GameStatus.live;
 
   String get _roundText => switch (game.status) {
-    GameStatus.upcoming || GameStatus.finished => '${game.roundCount} rounds',
+    GameStatus.upcoming ||
+    GameStatus.finished => plural(game.roundCount, 'round'),
     GameStatus.live => 'Round ${game.currentRound} of ${game.roundCount}',
   };
 

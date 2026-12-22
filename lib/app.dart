@@ -52,6 +52,11 @@ class ZakovatApp extends StatelessWidget {
         // screen transitions, dialogs and sheets follow the app look too
         theme: Wf.theme(ThemeData()),
         initialRoute: AppRoutes.auth,
+        // without this Flutter also puts "/" under the login screen, and Back
+        // lands on "Page not found". Nobody is logged in yet, so always login.
+        onGenerateInitialRoutes: (_) => [
+          onGenerateRoute(const RouteSettings(name: AppRoutes.auth)),
+        ],
         onGenerateRoute: onGenerateRoute,
       ),
     );

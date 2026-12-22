@@ -99,7 +99,7 @@ class QuestionsTab extends ConsumerWidget {
                 icon: Icons.visibility_off_rounded,
               ),
         WfSectionLabel(
-          '${questions.length} questions',
+          plural(questions.length, 'question'),
           trailing: TextButton(
             style: TextButton.styleFrom(minimumSize: const Size(48, 40)),
             onPressed: () => showComingSoon(context, 'Bulk add'),

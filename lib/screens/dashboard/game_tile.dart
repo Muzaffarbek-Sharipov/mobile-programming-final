@@ -432,7 +432,7 @@ class _FinishedBody extends ConsumerWidget {
           icon: Icons.event_rounded,
           label:
               '${_date.format(game.startTime)} · '
-              '${game.registeredTeamIds.length} teams',
+              '${plural(game.registeredTeamIds.length, 'team')}',
         ),
         const SizedBox(height: Wf.s2),
         _InfoRow(
@@ -501,7 +501,7 @@ class _NoQuestionsBody extends StatelessWidget {
           background: Wf.card,
           label:
               '${_date.format(game.startTime)} · '
-              '${game.registeredTeamIds.length} teams',
+              '${plural(game.registeredTeamIds.length, 'team')}',
         ),
         const SizedBox(height: Wf.s2),
         Align(

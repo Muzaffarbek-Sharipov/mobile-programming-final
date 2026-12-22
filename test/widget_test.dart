@@ -12,6 +12,28 @@ void main() {
     expect(find.byType(AuthScreen), findsOneWidget);
   });
 
+  testWidgets('Back on the login screen leaves the app', (tester) async {
+    await tester.pumpWidget(const ZakovatApp());
+    await tester.pumpAndSettle();
+
+    final navigator = tester.state<NavigatorState>(find.byType(Navigator));
+    expect(navigator.canPop(), isFalse);
+    // false: nothing to pop, the system closes the app
+    expect(await tester.binding.handlePopRoute(), isFalse);
+    await tester.pumpAndSettle();
+    expect(find.byType(AuthScreen), findsOneWidget);
+    expect(find.text('Page not found'), findsNothing);
+  });
+
+  testWidgets('a deep link still starts at the login screen', (tester) async {
+    tester.platformDispatcher.defaultRouteNameTestValue = AppRoutes.dashboard;
+    addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
+    await tester.pumpWidget(const ZakovatApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(AuthScreen), findsOneWidget);
+  });
+
   testWidgets('every route opens its own screen', (tester) async {
     await tester.pumpWidget(const ZakovatApp());
     await tester.pumpAndSettle();

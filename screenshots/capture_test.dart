@@ -14,6 +14,7 @@ import 'package:zakovat_club/app.dart';
 import 'package:zakovat_club/data/mock/mock_repositories.dart';
 import 'package:zakovat_club/data/mock/seed_data.dart';
 import 'package:zakovat_club/providers/providers.dart';
+import 'package:zakovat_club/screens/dashboard/wireframe_style.dart';
 
 const _root = Key('screen');
 
@@ -29,6 +30,38 @@ Future<void> _loadFont(String family, List<String> files) async {
   await loader.load();
 }
 
+// Phones have medals and arrows in their system fonts, Roboto doesn't.
+// Without these files (not on Windows) they show as empty boxes.
+const _symbolFonts = {
+  'Emoji': 'C:/Windows/Fonts/seguiemj.ttf',
+  'Symbols': 'C:/Windows/Fonts/seguisym.ttf',
+};
+
+Future<void> _loadSymbolFonts() async {
+  for (final MapEntry(key: family, value: path) in _symbolFonts.entries) {
+    final file = File(path);
+    if (!file.existsSync()) continue;
+    final bytes = ByteData.sublistView(file.readAsBytesSync());
+    await (FontLoader(family)..addFont(Future.value(bytes))).load();
+  }
+}
+
+/// ZakovatApp with the symbol fonts added to its theme.
+class _App extends StatelessWidget {
+  const _App();
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: Wf.theme(ThemeData(fontFamilyFallback: _symbolFonts.keys.toList())),
+    onGenerateRoute: onGenerateRoute,
+    onGenerateInitialRoutes: (_) => [
+      onGenerateRoute(const RouteSettings(name: AppRoutes.auth)),
+    ],
+    initialRoute: AppRoutes.auth,
+  );
+}
+
 void main() {
   setUpAll(() async {
     await _loadFont('Roboto', [
@@ -39,6 +72,7 @@ void main() {
       'roboto-black.ttf',
     ]);
     await _loadFont('MaterialIcons', ['materialicons-regular.otf']);
+    await _loadSymbolFonts();
   });
 
   // SVGs decode off the fake clock, so give them real time, then repaint
@@ -63,7 +97,7 @@ void main() {
             MockStore.seeded(latency: Duration.zero),
           ),
         ],
-        child: const RepaintBoundary(key: _root, child: ZakovatApp()),
+        child: const RepaintBoundary(key: _root, child: _App()),
       ),
     );
     await settle(tester);

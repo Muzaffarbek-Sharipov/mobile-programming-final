@@ -230,6 +230,23 @@ void main() {
       expect(find.widgetWithText(TextFormField, 'Team name'), findsOneWidget);
     });
 
+    testWidgets('a team of one says "1 member"', (tester) async {
+      final container = await signedIn(noTeamStudent);
+      await container.read(teamsProvider.notifier).createTeam('Yangi Avlod', [
+        '240119',
+      ]);
+      await container.read(authProvider.notifier).signOut();
+      await container
+          .read(authProvider.notifier)
+          .signIn('240119', Seed.password);
+      await pumpTeam(tester, container);
+
+      expect(
+        find.text('Captain: Gulnora Xolmatova · 1 member'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('accept joins the team', (tester) async {
       await pumpTeam(tester, await signedIn(invited));
 

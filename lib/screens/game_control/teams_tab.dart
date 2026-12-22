@@ -292,7 +292,7 @@ class _TeamRow extends StatelessWidget {
         style: text.titleMedium?.copyWith(fontWeight: FontWeight.w700),
       ),
       subtitle: Text(
-        '$captain · ${team.memberIds.length} members',
+        '$captain · ${plural(team.memberIds.length, 'member')}',
         style: muted,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
